@@ -4,7 +4,8 @@
 //   mode = 'draft' -> deja el correo en Borradores por IMAP (sale en Outlook)
 //   mode = 'send'  -> lo envía por SMTP (465, Supabase no deja salir por 587)
 //                     y guarda la copia en Enviados
-// Añade la firma de la cuenta y adjunta los PDF de `client_documents`.
+// Añade la firma de la cuenta (con el aviso de protección de datos y
+// confidencialidad, igual que en firma/index.html) y adjunta los PDF de `client_documents`.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -25,7 +26,9 @@ const signature = (name: string, email: string) => `
       <div style="font-size:14px;color:#242F3D;"><a href="https://ebmagenciaia.es" style="color:#1483DC;text-decoration:none;">ebmagenciaia.es</a> &nbsp;·&nbsp; Instagram <a href="https://instagram.com/ebmagenciaia" style="color:#1483DC;text-decoration:none;">@ebmagenciaia</a></div>
     </td>
   </tr>
-</table>`;
+</table>
+<p style="margin:18px 0 0;max-width:620px;font-family:Lato,Calibri,Arial,sans-serif;font-size:11px;line-height:1.45;color:#8A96A3;"><strong style="color:#5E6C7A;">Protección de datos.</strong> El responsable de tus datos es Ernesto Bermejo (EBM Agencia IA). Los usamos solo para atender tu consulta y gestionar nuestra relación comercial, y no los cedemos a terceros salvo obligación legal. Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a <a href="mailto:info@ebmagenciaia.es" style="color:#5E6C7A;">info@ebmagenciaia.es</a>, y reclamar ante la Agencia Española de Protección de Datos (aepd.es). Más información en <a href="https://ebmagenciaia.es/privacidad.html" style="color:#5E6C7A;">ebmagenciaia.es/privacidad.html</a>.</p>
+<p style="margin:8px 0 0;max-width:620px;font-family:Lato,Calibri,Arial,sans-serif;font-size:11px;line-height:1.45;color:#8A96A3;"><strong style="color:#5E6C7A;">Confidencialidad.</strong> Este mensaje y sus adjuntos son confidenciales y van dirigidos solo a su destinatario. Si lo has recibido por error, avísanos respondiendo a este correo y bórralo, por favor.</p>`;
 
 const ACCOUNTS: Record<string, { email: string; name: string; secret: string }> = {
   ebermejo: { email: "ebermejo@ebmagenciaia.es", name: "Ernesto Bermejo", secret: "MAIL_EBERMEJO_PASSWORD" },

@@ -20,14 +20,19 @@ const json = (body: unknown, status = 200) =>
 const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
-function layout(title: string, rows: [string, unknown][], footer: string, extra = "") {
+// Pie de confidencialidad para quien recibe el aviso (el negocio). No nombra a EBM:
+// los clientes de un partner con marca propia no deben ver EBM.
+const notice = (biz: string) =>
+  `<p style="margin:14px 0 0;color:#8A96A3;font-size:11px;line-height:1.45"><b style="color:#5E6C7A">Confidencialidad y protección de datos.</b> Este aviso contiene datos personales de una persona que ha contactado con ${esc(biz)}. Úsalos solo para atender su consulta, no los reenvíes a terceros y bórralos cuando ya no hagan falta. Si te ha llegado por error, no lo uses y bórralo.</p>`;
+
+function layout(title: string, rows: [string, unknown][], footer: string, extra = "", biz = "tu negocio") {
   const lines = rows.filter(([, v]) => v).map(([k, v]) =>
     `<tr><td style="padding:6px 16px 6px 0;color:#5E6C7A;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0;color:#242F3D">${esc(v).replace(/\n/g, "<br>")}</td></tr>`).join("");
   return `<div style="font-family:Lato,Arial,sans-serif;font-size:15px;line-height:1.5;color:#242F3D;max-width:560px">
 <h2 style="font-size:19px;margin:0 0 12px">${esc(title)}</h2>
 <table style="border-collapse:collapse">${lines}</table>${extra}
 <p style="margin:18px 0 0"><a href="${PANEL_URL}" style="color:#1483DC">Abrir el panel</a></p>
-<p style="margin:18px 0 0;color:#5E6C7A;font-size:13px">${esc(footer)}</p></div>`;
+<p style="margin:18px 0 0;color:#5E6C7A;font-size:13px">${esc(footer)}</p>${notice(biz)}</div>`;
 }
 
 // Teléfono para wa.me y tel:. Nueve cifras españolas → +34. Con prefijo (+ o 00),
@@ -85,7 +90,7 @@ Deno.serve(async (req) => {
     subject = `Nuevo mensaje de la web: ${row.name}`;
     html = layout("Nuevo mensaje del formulario de la web", [
       ["Nombre", row.name], ["Correo", row.email], ["Teléfono", row.phone], ["Interés", row.service], ["Mensaje", row.message],
-    ], "Aviso automático de la web de EBM.");
+    ], "Aviso automático de la web de EBM.", "", "EBM Agencia IA");
   } else {
     const [{ data: client }, { data: contacts }, { data: conv }, { data: msgs }] = await Promise.all([
       db.from("clients").select("name, status, contact_email").eq("id", row.client_id).maybeSingle(),
@@ -133,13 +138,13 @@ Deno.serve(async (req) => {
       html = layout(`Nuevo contacto en ${client?.name ?? ""}`, [
         ["Nombre", row.name], ["Contacto", row.contact], ["Qué necesita", row.reason], ["Canal", channel],
         ["Resumen", conv?.summary], ["Demo: en real iría a", demoNote],
-      ], footer, (buttons ? `<p style="margin:18px 0 0">${buttons}</p>` : "") + chat);
+      ], footer, (buttons ? `<p style="margin:18px 0 0">${buttons}</p>` : "") + chat, client?.name ?? "tu negocio");
     } else {
       subject = `Una conversación necesita a una persona (${channel})`;
       pushText = { title: `${agentName}: una conversación necesita a una persona`, body: String(row.reason ?? "").slice(0, 180) };
       html = layout(`Atención: conversación para revisar en ${client?.name ?? ""}`, [
         ["Motivo", row.reason], ["Canal", channel], ["Demo: en real iría a", demoNote],
-      ], footer, chat);
+      ], footer, chat, client?.name ?? "tu negocio");
     }
     if (demoNote) subject = `[DEMO] ${subject}`;
   }

@@ -80,6 +80,17 @@ async function brandFor(clientId: string | null) {
   return "EBM Agencia IA";
 }
 
+// Aviso de protección de datos del correo de acceso. Con la marca de un partner no
+// se nombra a EBM: el responsable es el propio partner.
+function privacyNote(brand: string) {
+  const ebm = brand === "EBM Agencia IA";
+  const who = ebm ? "Ernesto Bermejo (EBM Agencia IA)" : esc(brand);
+  const rights = ebm
+    ? `escribiendo a <a href="mailto:info@ebmagenciaia.es" style="color:#5E6C7A">info@ebmagenciaia.es</a>, y reclamar ante la Agencia Española de Protección de Datos (aepd.es). Más información en <a href="https://ebmagenciaia.es/privacidad.html" style="color:#5E6C7A">ebmagenciaia.es/privacidad.html</a>`
+    : `contactando con ${esc(brand)}`;
+  return `<p style="margin:18px 0 0;color:#8A96A3;font-size:11px;line-height:1.45"><b style="color:#5E6C7A">Protección de datos.</b> El responsable de tus datos es ${who}. Tu nombre y tu correo se usan solo para darte acceso al panel y gestionar tu cuenta, y no se ceden a terceros salvo obligación legal. Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad ${rights}.</p>`;
+}
+
 async function sendInvite(to: string, name: string | null, link: string, brand: string) {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return false;
@@ -87,7 +98,8 @@ async function sendInvite(to: string, name: string | null, link: string, brand: 
 <h2 style="font-size:19px;margin:0 0 12px">${esc(name ? `Hola, ${name}` : "Hola")}</h2>
 <p>Te han dado acceso al panel de agentes de ${esc(brand)}. Pulsa el botón para elegir tu contraseña y entrar.</p>
 <p style="margin:22px 0"><a href="${esc(link)}" style="background:#1483DC;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:8px;display:inline-block">Entrar al panel</a></p>
-<p style="color:#5E6C7A;font-size:13px">El enlace caduca y solo sirve una vez. Si no lo esperabas, ignora este correo.</p></div>`;
+<p style="color:#5E6C7A;font-size:13px">El enlace caduca y solo sirve una vez. Si no lo esperabas, ignora este correo.</p>
+${privacyNote(brand)}</div>`;
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

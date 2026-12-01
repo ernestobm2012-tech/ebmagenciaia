@@ -239,13 +239,17 @@ const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const timeFmt = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
+// Pie de confidencialidad de los correos al equipo del negocio (sin nombrar a EBM,
+// por los partners con marca propia).
+const NOTICE = `<div style="font-family:Lato,Arial,sans-serif;max-width:560px"><p style="margin:14px 0 0;color:#8A96A3;font-size:11px;line-height:1.45"><b style="color:#5E6C7A">Confidencialidad y protección de datos.</b> Este aviso contiene datos personales de una persona que ha contactado con tu negocio. Úsalos solo para atenderla, no los reenvíes a terceros y bórralos cuando ya no hagan falta. Si te ha llegado por error, no lo uses y bórralo.</p></div>`;
+
 async function mail(to: string[], subject: string, html: string) {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key || !to.length) return false;
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to, subject, html }),
+    body: JSON.stringify({ from: FROM, to, subject, html: html + NOTICE }),
   });
   return res.ok;
 }

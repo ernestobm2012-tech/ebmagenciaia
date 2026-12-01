@@ -54,6 +54,15 @@ const siteUrl = (b: Business) => {
 const brandName = (b: Business) => String(b.settings.brand_name || b.settings.name || b.name);
 const enabled = (b: Business, key: string) => b.settings.messages?.[key] !== false;
 
+// ---- Protección de datos: el responsable es el negocio (EBM solo presta la tecnología).
+function privacyNote(b: Business) {
+  const s = b.settings, site = siteUrl(b);
+  const how = s.email
+    ? `escribiendo a <a href="mailto:${esc(s.email)}" style="color:#8a7d75">${esc(s.email)}</a>`
+    : s.phone ? `llamando al ${esc(String(s.phone).replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3"))}` : `contactando con ${esc(brandName(b))}`;
+  return `<b>Protección de datos.</b> El responsable de tus datos es ${esc(brandName(b))}. Los usamos para gestionar tus citas y, solo si lo has aceptado, para enviarte ofertas; no los cedemos a terceros salvo obligación legal. Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad ${how}, y reclamar ante la Agencia Española de Protección de Datos (aepd.es).${site ? ` Más información en <a href="${esc(site)}privacidad.html" style="color:#8a7d75">su política de privacidad</a>.` : ""}`;
+}
+
 // ---- Plantilla: sobria, con los colores del negocio.
 function layout(b: Business, o: { title: string; body: string; button?: { text: string; href: string }; unsub?: string }) {
   const s = b.settings, ink = s.brand_color || "#684C33", bg = s.brand_bg || "#F1ECE8";
@@ -71,6 +80,7 @@ function layout(b: Business, o: { title: string; body: string; button?: { text: 
   </div>
   <div style="border-top:1px solid #eee;padding:16px 28px;font-size:12px;color:#8a7d75;text-align:center;line-height:1.5">
     ${esc(contact)}${o.unsub ? `<br><a href="${esc(o.unsub)}" style="color:#8a7d75">No quiero recibir más ofertas</a>` : ""}
+    <div style="margin-top:12px;font-size:11px;line-height:1.45;text-align:left">${privacyNote(b)}</div>
   </div>
 </div></body></html>`;
 }

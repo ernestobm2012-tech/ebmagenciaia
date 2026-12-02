@@ -47,7 +47,15 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/assets/favicon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/fonts.css?v=3">
+  <link rel="preload" href="assets/fonts/lato-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/lato-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face { font-family: "Lato"; font-weight: 300; font-display: swap; src: url("assets/fonts/lato-latin-300-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Lato"; font-weight: 400; font-display: swap; src: url("assets/fonts/lato-latin-400-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Lato"; font-weight: 700; font-display: swap; src: url("assets/fonts/lato-latin-700-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Lato"; font-weight: 900; font-display: swap; src: url("assets/fonts/lato-latin-900-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Space Mono"; font-weight: 700; font-display: swap; src: url("assets/fonts/space-mono-latin-700-normal.woff2") format("woff2"); }
+  </style>
   <link rel="stylesheet" href="css/site.css?v=4">
   <script>
     // Los enlaces de invitación y de cambio de contraseña de Supabase son del panel.
@@ -84,7 +92,7 @@
           </div>
         </div>
 
-        <img class="hero-photo" src="assets/ernesto-presentando.webp" alt="Ernesto explicando un proyecto a un cliente" width="1200" height="900" fetchpriority="high">
+        <img class="hero-photo" src="assets/ernesto-presentando.webp" srcset="assets/ernesto-presentando-800.webp 800w, assets/ernesto-presentando.webp 1200w" sizes="(max-width: 860px) 92vw, 440px" alt="Ernesto explicando un proyecto a un cliente" width="1200" height="900" fetchpriority="high">
       </div>
     </section>
 
@@ -310,7 +318,7 @@
 
   <script type="module" src="js/site.js"></script>
   <script type="module" src="js/demos.js?v=4"></script>
-  <script src="js/chat.js?v=6" data-client="ebm" data-privacy="privacidad.html" data-title="EBM" data-avatar="https://ebmagenciaia.es/assets/ernesto.jpg" data-welcome="¡Hola! Soy el asistente de EBM. ¿En qué puedo ayudarte?" defer></script>
+  <script src="js/chat.js?v=6" data-client="ebm" data-privacy="privacidad.html" data-title="EBM" data-avatar="https://ebmagenciaia.es/assets/ernesto-avatar.webp" data-welcome="¡Hola! Soy el asistente de EBM. ¿En qué puedo ayudarte?" defer></script>
   <script src="js/track.js?v=1" defer></script>
 </body>
 </html>

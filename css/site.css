@@ -8,6 +8,7 @@
   --line: #E1E7EE;
   --blue: #1483DC;
   --blue-strong: #0D6BB8;
+  --blue-ink: #0F74C6; /* azul con contraste suficiente (4,8:1) para texto y botones */
   --blue-wash: #E8F3FD;
   --cyan: #17D6E0;
   --navy: #12294A;
@@ -33,7 +34,7 @@ body {
 }
 
 img { max-width: 100%; height: auto; display: block; }
-a { color: var(--blue); }
+a { color: var(--blue-ink); }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 @media (min-width: 640px) { .wrap { padding: 0 40px; } }
 
@@ -49,7 +50,7 @@ p { margin: 0 0 16px; }
   border: 1px solid var(--line); background: var(--bg); color: var(--ink);
 }
 .btn:hover { border-color: var(--ink-soft); }
-.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn.primary { background: var(--blue-ink); border-color: var(--blue-ink); color: #fff; }
 .btn.primary:hover { background: var(--blue-strong); border-color: var(--blue-strong); }
 .btn.small { padding: 9px 16px; font-size: 14.5px; }
 .btn:disabled { opacity: .6; cursor: default; }

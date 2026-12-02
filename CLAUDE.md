@@ -578,3 +578,9 @@ Función `instagram` (migración 0019: `social_accounts`, `social_tokens`, `soci
 
 ### Catálogos de Bezares (01/12/2026)
 - Ernesto quiere poder preguntarme por cualquier producto de Bezares (tomas de fuerza, bombas, válvulas, depósitos, cabrestantes, cajas…). Los catálogos públicos (PDF + texto + resumen) están en el repo privado `ebm-documentos`, carpeta `referencia/bezares/` (fuera de `clientes/`, no se suben al panel). Para consultar: `add_repo` ebm-documentos, leer su `README.md` y buscar con `referencia/bezares/buscar.sh "código"`, que da la página del PDF (opción `pto-tecnico` para el catálogo técnico de tomas de fuerza, 682 págs.). Los PDF grandes no hace falta que los suba Ernesto: poner la URL pública en `referencia/bezares/descargas.txt` y hacer push; la acción «Descargar catálogos Bezares» de ese repo los baja con internet de GitHub, saca el texto y hace commit (la sandbox no llega a bezares.com). bezares.com no es accesible desde la sandbox (se listó con `net.http_get` desde Supabase).
+
+### Velocidad y 404 de la web (01-02/12/2026)
+- `404.html` en la raíz (GitHub Pages la sirve para cualquier ruta que no existe): rutas absolutas (`/css/...`), `noindex`, mismo aspecto que la web.
+- Imágenes de la web pública en WebP (`assets/logo-ebm.webp`, `ernesto-presentando.webp`, `ernesto.webp`, `caso-*.webp`), siempre con `width`/`height` (evita que la página salte al cargar). Los PNG/JPG originales se conservan: los usan el panel, el avatar del chat (`data-avatar`), `og:image` y el JSON-LD.
+- Botones primarios y enlaces con `--blue-ink: #0F74C6` (contraste 4,85:1 con blanco; #1483DC daba 3,96 y PageSpeed lo marcaba). `site.css?v=4`.
+- PageSpeed móvil del 01/12 (antes de los arreglos): 94 / 97 / 100 / 100. La caché corta y las cabeceras CSP/HSTS/COOP dependen de GitHub Pages y no se pueden cambiar desde el repositorio.

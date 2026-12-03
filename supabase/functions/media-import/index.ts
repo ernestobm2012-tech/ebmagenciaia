@@ -1,7 +1,7 @@
 // Fotos públicas a la web de un negocio (tabla url_imports, migración 0057).
 // POST {job_id} (lo llama el trigger de url_imports). La fila solo se puede crear desde la
 // base, así que desde fuera no se puede pedir nada: si el trabajo no está pendiente, no hace
-// nada. Solo descarga imágenes del CDN de Instagram/Facebook y las guarda en
+// nada. Solo descarga imágenes del CDN de Instagram/Facebook (o de nuestras webs en GitHub Pages) y las guarda en
 // site-media/<client_id>/<name>; si publish, las añade a la galería (site_media).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -11,7 +11,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 type Item = { url: string; name: string; title?: string; category?: string; sort?: number; publish?: boolean };
-const HOST_OK = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/i;
+// También las webs de los clientes en GitHub Pages (fotos editadas que subimos al repo).
+const HOST_OK = /(^|\.)(cdninstagram\.com|fbcdn\.net)$|^ernestobm2012-tech\.github\.io$/i;
 const TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
 const MAX_BYTES = 8 * 1024 * 1024;
 

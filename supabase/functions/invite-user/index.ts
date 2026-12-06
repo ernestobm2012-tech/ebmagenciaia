@@ -19,7 +19,7 @@ async function run(jobId: string) {
     const { data: c } = await db.from("clients").select("name").eq("id", job.client_id).maybeSingle();
     const { data: st } = await db.from("site_settings").select("data").eq("client_id", job.client_id).maybeSingle();
     const biz = st?.data?.name || c?.name || "tu negocio";
-    const salonPanel = st?.data?.admin_url || null;
+    const salonPanel = job.panel_url || st?.data?.admin_url || null;
 
     const { data, error } = await db.auth.admin.generateLink({
       type: "invite", email, options: { redirectTo: PANEL_URL, data: job.full_name ? { full_name: job.full_name } : undefined },
@@ -39,7 +39,7 @@ async function run(jobId: string) {
     if (key) {
       const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#3F2E20;max-width:520px">
 <h2 style="font-size:20px;margin:0 0 12px">${esc(job.full_name ? `Hola, ${job.full_name}` : "Hola")}</h2>
-<p>Ya tienes acceso al panel de <b>${esc(biz)}</b>: la agenda, los clientes, la tarjeta de fidelidad, los servicios y la web.</p>
+<p>Ya tienes acceso al panel de <b>${esc(biz)}</b>${job.panel_features ? `: ${esc(job.panel_features)}` : ""}.</p>
 <p><b>1.</b> Pulsa el botón y elige tu contraseña:</p>
 <p style="margin:18px 0"><a href="${esc(link)}" style="background:#6C2A14;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;display:inline-block">Elegir mi contraseña</a></p>
 ${salonPanel ? `<p><b>2.</b> Después entra en tu panel con este correo y esa contraseña:<br><a href="${esc(salonPanel)}" style="color:#6C2A14">${esc(salonPanel)}</a></p>

@@ -1,0 +1,164 @@
+// Agente de IA en WhatsApp (Cloud API de Meta). Mismo cerebro que el chat de la web (función `chat`).
+//   GET  ?hub.mode=subscribe (Meta)       -> verificación del webhook
+//   POST (con firma X-Hub-Signature-256)  -> mensaje nuevo: lo contesta
+// Secretos: WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET (secreto de la app de Meta),
+//           WHATSAPP_TOKEN (token de acceso permanente de un usuario del sistema).
+// Cada número está en `whatsapp_numbers` (phone_number_id -> cliente).
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// deno-lint-ignore no-explicit-any
+declare const EdgeRuntime: any;
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const db = createClient(SUPABASE_URL, SERVICE_KEY);
+const VERIFY_TOKEN = Deno.env.get("WHATSAPP_VERIFY_TOKEN") ?? "";
+const APP_SECRET = Deno.env.get("WHATSAPP_APP_SECRET") ?? "";
+const WA_TOKEN = Deno.env.get("WHATSAPP_TOKEN") ?? "";
+const GRAPH = "https://graph.facebook.com/v22.0";
+const CONVERSATION_HOURS = 12;
+const MAX_TEXT = 3500;   // WhatsApp admite 4096 caracteres
+const MAX_INPUT = 2000;
+
+const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+async function hmac(secret: string, data: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data)));
+}
+function sameString(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function logError(message: string, clientId: string | null = null) {
+  await db.from("error_log").insert({ client_id: clientId, source: "whatsapp", message: message.slice(0, 1000) });
+}
+async function visitorId(numberId: string, from: string) {
+  const h = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`whatsapp:${numberId}:${from}`))).slice(0, 32);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+function chunks(text: string) {
+  const out: string[] = [];
+  let rest = text.trim();
+  while (rest.length > MAX_TEXT) {
+    let cut = rest.lastIndexOf("\n", MAX_TEXT);
+    if (cut < MAX_TEXT / 2) cut = rest.lastIndexOf(". ", MAX_TEXT) + 1;
+    if (cut < MAX_TEXT / 2) cut = MAX_TEXT;
+    out.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+
+type Num = { id: string; client_id: string; phone_number_id: string; auto_reply: boolean };
+
+async function sendText(num: Num, to: string, text: string) {
+  for (const part of chunks(text)) {
+    const res = await fetch(`${GRAPH}/${num.phone_number_id}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${WA_TOKEN}` },
+      body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: part } }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const message = `WhatsApp respondió ${res.status}: ${JSON.stringify(data).slice(0, 300)}`;
+      await logError(message, num.client_id);
+      await db.from("whatsapp_numbers").update({ last_error: message.slice(0, 300) }).eq("id", num.id);
+      throw new Error(message);
+    }
+  }
+}
+
+// deno-lint-ignore no-explicit-any
+async function handleMessage(num: Num, msg: any) {
+  if (!msg?.id || !msg.from) return;
+  // Meta repite avisos: cada mensaje se procesa una sola vez.
+  const { error: dup } = await db.from("social_events").insert({ mid: String(msg.id) });
+  if (dup) return;
+  if (!num.auto_reply) return;
+  const from = String(msg.from);
+  const vid = await visitorId(num.phone_number_id, from);
+
+  const { data: last } = await db.from("conversations").select("id, handed_off, last_message_at")
+    .eq("client_id", num.client_id).eq("channel", "whatsapp").eq("visitor_id", vid)
+    .order("last_message_at", { ascending: false }).limit(1).maybeSingle();
+  const recent = last && Date.now() - new Date(last.last_message_at).getTime() < CONVERSATION_HOURS * 3_600_000;
+  if (recent && last.handed_off) return;
+
+  const text = msg.type === "text" && typeof msg.text?.body === "string" ? msg.text.body.trim() : "";
+  if (!text) {
+    await sendText(num, from, "Por aquí solo puedo leer mensajes de texto. ¿Me lo cuentas por escrito?");
+    return;
+  }
+  const { data: client } = await db.from("clients").select("slug").eq("id", num.client_id).maybeSingle();
+  if (!client) return;
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${SERVICE_KEY}`, apikey: SERVICE_KEY },
+    body: JSON.stringify({
+      client: client.slug, visitor_id: vid, message: text.slice(0, MAX_INPUT),
+      ...(recent ? { conversation_id: last!.id } : {}),
+    }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.reply) {
+    await logError(`chat respondió ${res.status}: ${JSON.stringify(data).slice(0, 300)}`, num.client_id);
+    return;
+  }
+  if (data.conversation_id) await db.from("conversations").update({ channel: "whatsapp" }).eq("id", data.conversation_id).eq("channel", "web");
+  await sendText(num, from, data.reply);
+  await db.from("whatsapp_numbers").update({ last_error: null }).eq("id", num.id).not("last_error", "is", null);
+}
+
+async function webhook(req: Request) {
+  const raw = await req.text();
+  const signature = (req.headers.get("x-hub-signature-256") ?? "").replace(/^sha256=/, "");
+  if (!APP_SECRET || !signature || !sameString(signature, await hmac(APP_SECRET, raw))) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  // deno-lint-ignore no-explicit-any
+  let payload: any;
+  try { payload = JSON.parse(raw); } catch { return new Response("Bad request", { status: 400 }); }
+  const work = (async () => {
+    for (const entry of payload.entry ?? []) {
+      for (const change of entry.changes ?? []) {
+        const value = change.value ?? {};
+        const pid = String(value.metadata?.phone_number_id ?? "");
+        if (!pid || !Array.isArray(value.messages)) continue; // estados de entrega, etc.
+        const { data: num } = await db.from("whatsapp_numbers")
+          .select("id, client_id, phone_number_id, auto_reply").eq("phone_number_id", pid).maybeSingle();
+        if (!num) continue;
+        for (const msg of value.messages) {
+          try { await handleMessage(num as Num, msg); }
+          catch (err) { await logError(`mensaje: ${err instanceof Error ? err.message : err}`, num.client_id); }
+        }
+      }
+    }
+  })();
+  if (typeof EdgeRuntime !== "undefined" && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(work);
+  else await work;
+  return new Response("EVENT_RECEIVED", { status: 200 });
+}
+
+Deno.serve(async (req) => {
+  const url = new URL(req.url);
+  try {
+    if (req.method === "GET") {
+      if (VERIFY_TOKEN && url.searchParams.get("hub.mode") === "subscribe" &&
+          sameString(url.searchParams.get("hub.verify_token") ?? "", VERIFY_TOKEN)) {
+        return new Response(url.searchParams.get("hub.challenge") ?? "", { status: 200 });
+      }
+      return new Response("WhatsApp · EBM", { status: url.searchParams.has("hub.mode") ? 403 : 200 });
+    }
+    if (req.method === "POST") return await webhook(req);
+    return new Response("Método no permitido", { status: 405 });
+  } catch (err) {
+    await logError(`webhook: ${err instanceof Error ? err.message : err}`);
+    return new Response("error", { status: 500 });
+  }
+});

@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:600;src:url(site/assets/fonts/fredoka-latin-600-normal.woff2)}
+@font-face{font-family:Nunito;font-weight:700;src:url(site/assets/fonts/nunito-latin-700-normal.woff2)}
+@font-face{font-family:Nunito;font-weight:800;src:url(site/assets/fonts/nunito-latin-800-normal.woff2)}
+@font-face{font-family:Dancing;font-weight:700;src:url(site/assets/fonts/dancing-script-latin-700-normal.woff2)}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+.card{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+ background:radial-gradient(circle at 15% 20%,#FDE4EC 0,transparent 40%),radial-gradient(circle at 85% 80%,#DDF4F3 0,transparent 42%),radial-gradient(circle at 80% 15%,#FFF2CC 0,transparent 35%),#FFF8F3;font-family:Nunito;color:#24266E}
+.card img{width:380px;height:380px;border-radius:50%;box-shadow:0 20px 60px rgba(46,49,146,.18);background:#fff}
+.card h1{font-family:Fredoka;font-weight:600;font-size:76px;margin:40px 0 6px;color:#24266E}
+.card p{font-size:40px;font-weight:700;margin:0;color:#5E6088}
+.card .s{font-family:Dancing;font-size:58px;color:#E6326E;margin-top:18px}
+.card .ebm{position:absolute;bottom:46px;font-size:26px;font-weight:700;color:#8A8CB0}
+.cap{position:absolute;left:0;right:0;bottom:56px;display:none;justify-content:center}
+.cap div{max-width:1500px;background:rgba(36,38,110,.9);color:#fff;font-family:Nunito;font-weight:700;font-size:44px;line-height:1.28;padding:20px 40px;border-radius:26px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.cap b{color:#FFD24D;font-weight:800}
+</style></head><body>
+<div class="card" id="intro"><img src="site/assets/img/logo.png"><h1>Érase una vez</h1><p>Vuestra web y vuestro panel de reservas</p><div class="s">Una idea para vuestra sala ✨</div><div class="ebm">Preparado por EBM Agencia IA</div></div>
+<div class="card" id="outro"><img src="site/assets/img/logo.png"><h1>¿Lo hablamos?</h1><p>Web + panel + reservas por WhatsApp, a vuestra medida</p><div class="s">Si os interesa, decídmelo</div><div class="ebm">EBM Agencia IA · ebmagenciaia.es</div></div>
+<div class="cap" id="cap"><div id="capt"></div></div>
+<script>
+function show(id,txt){document.querySelectorAll('.card,.cap').forEach(e=>e.style.display='none');const e=document.getElementById(id);e.style.display='flex';if(txt!=null)document.getElementById('capt').innerHTML=txt;}
+</script></body></html>

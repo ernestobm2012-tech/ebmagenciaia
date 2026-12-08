@@ -68,6 +68,7 @@ Ernesto autorizó hacer commits directamente a `main` y publicar en GitHub Pages
 
 ## Reglas
 
+- Propuestas a clientes (regla de Ernesto, 07/12/2026): NUNCA poner cálculos de lo que pagarán al año, ni ejemplos de «primer año / segundo año», ni equivalencias tipo «un euro al día». Solo la puesta en marcha y la cuota mensual (y los extras mensuales, como el dominio, bien visibles junto a la cuota).
 - Nunca pedir ni pegar claves o contraseñas en el chat; Ernesto las guarda él mismo en los secretos de Supabase.
 - No pagar, no crear cuentas, no subir documentos de identidad.
 - Los datos de prueba se marcan como `[prueba-interna]` y se borran al terminar. Al personal de Palmo no le llegan correos de prueba.

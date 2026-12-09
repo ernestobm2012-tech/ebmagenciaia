@@ -83,7 +83,7 @@ async function typing(num: { phone_number_id: string }, messageId: string) {
   } catch { /* solo es un detalle visual */ }
 }
 
-type Num = { id: string; client_id: string; phone_number_id: string; auto_reply: boolean };
+type Num = { id: string; client_id: string; phone_number_id: string; auto_reply: boolean; is_test?: boolean };
 
 async function sendText(num: Num, to: string, text: string) {
   for (const part of chunks(text)) {
@@ -127,6 +127,14 @@ async function handleMessage(num: Num, msg: any) {
   const { data: client } = await db.from("clients").select("slug").eq("id", num.client_id).maybeSingle();
   if (!client) return;
   void typing(num, String(msg.id));
+  // Solo en números de prueba: «prueba», «prueba 1»… empieza de cero (conversación y saludo nuevos).
+  if (num.is_test && /^prueba\b/i.test(text)) {
+    await db.from("conversations").update({ last_message_at: new Date(Date.now() - 24 * 3_600_000).toISOString() })
+      .eq("client_id", num.client_id).eq("channel", "whatsapp").eq("visitor_id", vid);
+    await db.from("social_events").delete().like("mid", `welcome:${vid}:%`);
+    await sendText(num, from, `Hecho, empezamos de cero (${text.slice(0, 40)}). Escríbeme como lo haría un cliente.`);
+    return;
+  }
   // Si solo saluda al empezar, contesta el saludo del panel (una vez cada 12 h), igual que el chat de la web.
   if (!recent && GREETING.test(text)) {
     const bucket = Math.floor(Date.now() / (CONVERSATION_HOURS * 3_600_000));
@@ -177,7 +185,7 @@ async function webhook(req: Request) {
         const pid = String(value.metadata?.phone_number_id ?? "");
         if (!pid || !Array.isArray(value.messages)) continue; // estados de entrega, etc.
         const { data: num } = await db.from("whatsapp_numbers")
-          .select("id, client_id, phone_number_id, auto_reply").eq("phone_number_id", pid).maybeSingle();
+          .select("id, client_id, phone_number_id, auto_reply, is_test").eq("phone_number_id", pid).maybeSingle();
         if (!num) continue;
         for (const msg of value.messages) {
           try { await handleMessage(num as Num, msg); }

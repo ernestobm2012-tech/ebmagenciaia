@@ -6,6 +6,8 @@
 //   POST ?action=send {kind,id} (la base de datos) -> avisa de un contacto, un paso
 //                               a humano, un mensaje de la web, un error o una cita de la
 //                               web de un negocio (cita / cita_anulada / regalo, desde la función reservas)
+//   POST ?action=send {kind:'emma_reserva'|'emma_contrato', id} -> solicitud de reserva / plaza de
+//                               evento o contrato firmado en la web de Emma Magic Party (a las personas del negocio)
 //   POST ?action=digest        (cron, cada tarde) -> resumen del día a los administradores
 //   POST ?action=digest-test   (usuario del panel) -> manda el resumen de hoy solo a sus móviles
 //   POST ?action=followups     (cron, cada 10 min) -> «toca volver a llamar»: push y correo a quien
@@ -20,7 +22,7 @@ import webpush from "npm:web-push@3.6.7";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const db = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const PANEL_URL = Deno.env.get("PANEL_URL") ?? "https://ebmagenciaia.es/admin/";
-const CONTACT = "mailto:ernestobm2012@gmail.com";
+const CONTACT = Deno.env.get("VAPID_CONTACT") ?? "mailto:info@ebmagenciaia.es";
 const MAX_SUBSCRIPTIONS_PER_USER = 10;
 const ERROR_COOLDOWN_MS = 30 * 60_000;
 const FROM = Deno.env.get("NOTIFY_FROM") ?? "EBM Agencia IA <info@ebmagenciaia.es>";
@@ -92,7 +94,8 @@ async function recipients(client: { id: string; status: string; parent_client_id
 const short = (s: unknown, n: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
 async function send(kind: string, id: string) {
-  if (!["lead", "handoff", "contact", "error", "cita", "cita_anulada", "regalo"].includes(kind) || typeof id !== "string") return { error: "invalid_request" };
+  if (!["lead", "handoff", "contact", "error", "cita", "cita_anulada", "regalo", "emma_reserva", "emma_contrato"].includes(kind) || typeof id !== "string") return { error: "invalid_request" };
+  if (kind === "emma_reserva" || kind === "emma_contrato") return await emma(kind, id);
   if (kind === "cita" || kind === "cita_anulada") return await appointment(kind, id);
   if (kind === "regalo") return await giftCard(id);
   const table = { lead: "leads", handoff: "handoffs", contact: "contact_messages", error: "error_log" }[kind]!;
@@ -153,6 +156,45 @@ async function appointment(kind: string, id: string) {
     url, tag: key,
   };
   return { sent: await deliver(await recipients(client), payload) };
+}
+
+// Emma Magic Party (tablas emma_*): avisa a las personas del negocio aunque esté en demo,
+// porque son sus propias reservas (el panel es suyo: admin.html de su web).
+const EMMA_CLIENT = "c3d966bd-0fb5-4c29-bb5b-5f2ef48a34c8";
+const EMMA_PANEL = "https://ernestobm2012-tech.github.io/emma-magic-party/admin.html";
+const dayFmt = new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short" });
+async function emma(kind: string, id: string) {
+  const key = `${kind}:${id}`;
+  const { data: prev } = await db.from("push_log").select("sent_at").eq("key", key).maybeSingle();
+  if (prev) return { skipped: "duplicate" };
+  let r: Record<string, any> | null = null;
+  let payload: Payload;
+  if (kind === "emma_contrato") {
+    const { data: sig } = await db.from("emma_contract_signatures").select("reservation_id, client_full_name").eq("id", id).maybeSingle();
+    if (!sig) return { skipped: "not_found" };
+    ({ data: r } = await db.from("emma_reservations").select("*").eq("id", sig.reservation_id).maybeSingle());
+    const d = r ? dayFmt.format(new Date(`${r.event_date}T12:00:00`)) : "";
+    payload = { title: "Contrato firmado ✍️", body: short(`${sig.client_full_name ?? r?.full_name ?? ""}${d ? ` · fiesta del ${d}` : ""}`, 140), url: `${EMMA_PANEL}#contratos`, tag: key };
+  } else {
+    ({ data: r } = await db.from("emma_reservations").select("*").eq("id", id).maybeSingle());
+    if (!r) return { skipped: "not_found" };
+    if (r.source !== "web") return { skipped: "manual" };
+    const d = dayFmt.format(new Date(`${r.event_date}T12:00:00`));
+    if (r.event_id) {
+      const { data: ev } = await db.from("emma_events").select("title").eq("id", r.event_id).maybeSingle();
+      const plz = `${r.event_adults ?? 0} adulto + peque${r.event_companions ? ` y ${r.event_companions} acomp.` : ""}`;
+      payload = { title: "Plazas pedidas para un evento 🎟️", body: short(`${r.full_name} · ${ev?.title ?? "Evento"} (${d}): ${plz}`, 140), url: `${EMMA_PANEL}#reservas`, tag: key };
+    } else {
+      const hours = r.start_time ? ` · ${String(r.start_time).slice(0, 5)}` : "";
+      payload = { title: "Nueva solicitud de reserva 🎉", body: short(`${r.full_name} · ${r.event_type ?? "Fiesta"} el ${d}${hours}`, 140), url: `${EMMA_PANEL}#reservas`, tag: key };
+    }
+  }
+  await db.from("push_log").upsert({ key, sent_at: new Date().toISOString() });
+  const { data: people } = await db.from("profiles").select("id").eq("client_id", EMMA_CLIENT).eq("role", "client");
+  const ids = (people ?? []).map((p) => p.id as string);
+  if (!ids.length) return { sent: 0 };
+  const { data: subs } = await db.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth").in("user_id", ids);
+  return { sent: await deliver((subs ?? []) as Sub[], payload) };
 }
 
 // Tarjeta regalo reservada en la web del negocio (se paga en el salón).
@@ -404,8 +446,10 @@ Deno.serve(async (req) => {
     }
     if (action === "test") {
       const { data: subs } = await db.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth").eq("user_id", user.id);
+      // El panel propio de un negocio (en GitHub Pages) puede pedir que la prueba abra su panel.
+      const url = typeof body.url === "string" && body.url.startsWith("https://ernestobm2012-tech.github.io/") ? body.url : PANEL_URL;
       const sent = await deliver((subs ?? []) as Sub[], {
-        title: "Avisos activados", body: "Así te llegarán los avisos del panel.", url: PANEL_URL, tag: "prueba",
+        title: "Avisos activados", body: "Así te llegarán los avisos del panel.", url, tag: "prueba",
       });
       return json({ sent });
     }

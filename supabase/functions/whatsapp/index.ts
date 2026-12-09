@@ -124,6 +124,12 @@ async function webhook(req: Request) {
   // deno-lint-ignore no-explicit-any
   let payload: any;
   try { payload = JSON.parse(raw); } catch { return new Response("Bad request", { status: 400 }); }
+  // Rastro de diagnóstico: qué tipo de aviso llega (sin contenido de mensajes).
+  try {
+    const kinds = (payload.entry ?? []).flatMap((e: any) => (e.changes ?? []).map((c: any) =>
+      `${c.field}:${Array.isArray(c.value?.messages) ? "messages" : Array.isArray(c.value?.statuses) ? "statuses" : "otro"}:${c.value?.metadata?.phone_number_id ?? "?"}`));
+    await db.from("error_log").insert({ source: "whatsapp-debug", message: `aviso recibido ${kinds.join(", ")}`.slice(0, 300) });
+  } catch { /* no bloquea */ }
   const work = (async () => {
     for (const entry of payload.entry ?? []) {
       for (const change of entry.changes ?? []) {
@@ -154,6 +160,16 @@ Deno.serve(async (req) => {
         return new Response(url.searchParams.get("hub.challenge") ?? "", { status: 200 });
       }
       return new Response("WhatsApp · EBM", { status: url.searchParams.has("hub.mode") ? 403 : 200 });
+    }
+    if (req.method === "POST" && url.searchParams.get("action")) {
+      // Herramienta de administración: solo con una clave temporal guardada en app_assets (solo service_role).
+      const { data: gate } = await db.from("app_assets").select("value").eq("key", "wa_admin").maybeSingle();
+      const sent = req.headers.get("x-admin") ?? "";
+      if (!gate?.value || !sameString(sent, String(gate.value))) return new Response("Forbidden", { status: 403 });
+      const waba = url.searchParams.get("waba") ?? "";
+      const method = url.searchParams.get("action") === "subscribe" ? "POST" : "GET";
+      const r = await fetch(`${GRAPH}/${waba}/subscribed_apps`, { method, headers: { Authorization: `Bearer ${WA_TOKEN}` } });
+      return new Response(await r.text(), { status: 200 });
     }
     if (req.method === "POST") return await webhook(req);
     return new Response("Método no permitido", { status: 405 });

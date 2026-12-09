@@ -53,6 +53,36 @@ function chunks(text: string) {
   return out;
 }
 
+const GREETING = /^[\s¡!¿?.,]*(hola+|buenas|buenos d[ií]as|buenas tardes|buenas noches|hey|ey|buen d[ií]a|hello|hi)[\s¡!¿?.,]*$/i;
+function madridGreeting(): string {
+  const h = Number(new Intl.DateTimeFormat("es-ES", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Madrid" }).format(new Date()));
+  return h >= 6 && h < 14 ? "Buenos días" : h >= 14 && h < 21 ? "Buenas tardes" : "Buenas noches";
+}
+// El saludo del panel (agents.welcome_message) es el mismo que enseña el chat de la web.
+async function welcomeText(slug: string): Promise<string | null> {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${SERVICE_KEY}`, apikey: SERVICE_KEY },
+    body: JSON.stringify({ client: slug, action: "welcome" }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || typeof data.welcome !== "string" || !data.welcome.trim()) return null;
+  const g = madridGreeting();
+  return data.welcome.replace(/\{saludo_min\}/gi, g.toLowerCase()).replace(/\{saludo\}/gi, g).trim();
+}
+// Marca el mensaje como leído y enseña «escribiendo…» mientras Laura piensa (no bloquea si falla).
+async function typing(num: { phone_number_id: string }, messageId: string) {
+  try {
+    await fetch(`${GRAPH}/${num.phone_number_id}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${WA_TOKEN}` },
+      body: JSON.stringify({ messaging_product: "whatsapp", status: "read", message_id: messageId, typing_indicator: { type: "text" } }),
+      signal: AbortSignal.timeout(5_000),
+    });
+  } catch { /* solo es un detalle visual */ }
+}
+
 type Num = { id: string; client_id: string; phone_number_id: string; auto_reply: boolean };
 
 async function sendText(num: Num, to: string, text: string) {
@@ -96,6 +126,16 @@ async function handleMessage(num: Num, msg: any) {
   }
   const { data: client } = await db.from("clients").select("slug").eq("id", num.client_id).maybeSingle();
   if (!client) return;
+  void typing(num, String(msg.id));
+  // Si solo saluda al empezar, contesta el saludo del panel (una vez cada 12 h), igual que el chat de la web.
+  if (!recent && GREETING.test(text)) {
+    const bucket = Math.floor(Date.now() / (CONVERSATION_HOURS * 3_600_000));
+    const { error: seen } = await db.from("social_events").insert({ mid: `welcome:${vid}:${bucket}` });
+    if (!seen) {
+      const welcome = await welcomeText(client.slug);
+      if (welcome) { await sendText(num, from, welcome); return; }
+    }
+  }
   const res = await fetch(`${SUPABASE_URL}/functions/v1/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${SERVICE_KEY}`, apikey: SERVICE_KEY },

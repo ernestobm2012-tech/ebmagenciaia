@@ -561,8 +561,8 @@ async function bookCall(input: Record<string, string>, clientId: string, convers
   let fDesde = "", fHasta = "";
   if (franja) {
     // La persona elige una franja (p. ej. 16:00-17:00); el sistema agenda en el primer hueco de 5 min libre dentro de ella.
-    if (!(said ?? []).some((m) => m.role === "assistant" && /a qué hora/i.test(String(m.content)))) {
-      throw new Error("Todavía no le has preguntado a qué hora le viene bien (por la mañana, por la tarde o ahora mismo). Pregúntaselo y reserva cuando conteste.");
+    if (!(said ?? []).some((m) => m.role === "assistant" && /ahora mismo|primera hora|\d{1,2}(:\d{2})? a (las )?\d{1,2}|entre las|a qué hora/i.test(String(m.content)))) {
+      throw new Error("Todavía no le has propuesto cuándo llamarle (ahora mismo, a primera hora o una franja) ni le has preguntado la hora. Propónselo y reserva cuando acepte.");
     }
     // Franja SIEMPRE de una hora, dentro del horario de las teleoperadoras y alineada a :00 o :30. Si el principio ya está cubierto, se desliza hasta la primera hora con algún hueco libre.
     const todayMad = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
@@ -875,16 +875,40 @@ Deno.serve(async (req) => {
         const free = poolSlots(poolCals, day, busyPool ?? []);
         if (free.length) lines.push(`${wdF.format(d)} ${day}: ${squash(free, step)}`);
       }
-      const todayIso = isoF.format(nowD);
-      const firstDay = lines[0]?.split(" ")[1]?.replace(":", "") ?? "";
-      const notToday = !!lines.length && firstDay !== todayIso;
+      // Propuesta calculada aquí: la primera hora libre, sin dar a elegir entre mañana y tarde.
+      const hm = (n: number) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+      let proposal = "";
+      for (let i = 0; i < 7 && !proposal; i++) {
+        const d = new Date(nowD.getTime() + i * 86_400_000);
+        const day = isoF.format(d);
+        const free = poolSlots(poolCals, day, busyPool ?? []);
+        if (!free.length) continue;
+        const m0 = +free[0].slice(0, 2) * 60 + +free[0].slice(3);
+        const wd = new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10))).getUTCDay() || 7;
+        const opens = poolCals.flatMap((c) => (c.booking_hours?.[String(wd)] ?? []).map((r) => {
+          const mm = /^(\d{1,2}):(\d{2})/.exec(r.replace(/\s/g, "")); return mm ? +mm[1] * 60 + +mm[2] : 9999;
+        }));
+        const open = Math.min(...opens);
+        const wdName = wdF.format(d);
+        const dayLabel = i === 0 ? "hoy" : i === 1 ? "mañana" : `el ${wdName}`;
+        const ahora = i === 0 && madridAt(day, free[0]).getTime() - nowD.getTime() <= 20 * 60_000;
+        const s0 = Math.floor(m0 / 30) * 30;
+        if (ahora) {
+          proposal = `AHORA MISMO: hay una teleoperadora libre. Pregunta, con tus palabras: «¿Quieres que te llamemos ahora mismo?». Si dice que sí, reserva con momento «ahora» y fecha ${day}, y dile que en unos minutos le llamará una compañera. `;
+        } else {
+          const first = m0 <= open + 30;
+          proposal = `FUERA DE HORARIO O SIN HUECO AHORA: la primera hora libre es ${dayLabel} (${day}) ${first ? "a primera hora" : `de ${hm(s0)} a ${hm(s0 + 60)}`}. Pregunta, con tus palabras: «${first ? `¿Quieres que te llamemos ${dayLabel} a primera hora?` : `¿Quieres que te llamemos ${dayLabel} de ${hm(s0)} a ${hm(s0 + 60)}?`}»` +
+            (i === 0 ? "" : " (antes dile en una frase que ahora no se puede llamar y cuál es el horario de llamadas: lunes a jueves de 9:30 a 18:30 y viernes de 9:00 a 15:00)") +
+            `. Si dice que sí, reserva con momento «hora», hora_pedida «${hm(s0)}» y fecha ${day}, y dile SOLO la franja que te devuelva la herramienta. `;
+        }
+      }
       system.push({
         type: "text",
         text: "HUECOS REALES PARA LLAMAR (los calcula el sistema ahora mismo; es la ÚNICA fuente de verdad):\n" +
           (lines.length ? lines.join("\n") : "ninguno en los próximos días") +
-          "\nCÓMO PROGRAMAR LA LLAMADA: el orden de la conversación no cambia (primero charla, casa/negocio, pueblo o ciudad y provincia, y nombre y teléfono juntos). SOLO cuando ya tengas pueblo, nombre y teléfono (y no antes) NO preguntes si quiere que le llamen ni le ofrezcas una hora concreta: pregunta, con tus palabras, «¿A qué hora te viene bien que te llamemos: por la mañana, por la tarde o ahora mismo?». En cuanto conteste, reserva con reservar_cita usando momento: «manana» (por la mañana), «tarde» (por la tarde), «ahora» (ahora mismo) u «hora» con hora_pedida si dice una hora concreta. NO calculas franjas ni horas: el sistema elige una franja de UNA hora dentro del horario de las teleoperadoras (si el principio está cubierto la desliza a la primera hora con hueco) y te devuelve la franja que debes decir. El día lo eliges tú: hoy si la franja aún no ha pasado y en la lista hay huecos dentro de ella; si no, el siguiente día de la lista. " +
-          (notToday ? "HOY NO SE PUEDE LLAMAR (fuera de horario, festivo o sin huecos): NO ofrezcas «ahora mismo» en ninguna pregunta ni lo uses como opción. Cuando toque preguntar la hora, di en la misma frase que ahora no se puede y pregunta solo por el siguiente día de la lista: «Ahora mismo no te puedo llamar; el horario es …. ¿Te llamamos <el día real> por la mañana o por la tarde?» (di el nombre del día, «mañana» solo si es el día siguiente). Si la persona responde «ahora mismo», no la dejes colgada: recuérdale que hoy no es posible, ofrécele de nuevo mañana o el siguiente día por la mañana o por la tarde, y reserva solo cuando elija. Usa el primer día de la lista. " : "Hoy sí hay huecos. ") +
-          "Al confirmar, di SOLO la franja que te devuelve la herramienta, siempre de una hora («Te llamará una compañera entre las 16:00 y las 17:00»), nunca la hora exacta ni «apuntado: … a las 16:05». Si el sistema dice que en esa franja no hay hueco, mira la lista y ofrece otra franja; no digas que algo está ocupado si en la lista hay horas libres dentro de esa franja. Nunca digas «no tengo acceso a esa hora».",
+          "\nCÓMO PROGRAMAR LA LLAMADA: el orden de la conversación no cambia (primero charla, casa/negocio, pueblo o ciudad y provincia, y nombre y teléfono juntos). SOLO cuando ya tengas pueblo, nombre y teléfono (y no antes) NO preguntes «por la mañana o por la tarde» ni des a elegir: haz UNA sola propuesta, la primera hora libre. " +
+          (proposal || "No hay huecos en los próximos días: dile que no hay llamadas disponibles y guarda el contacto con guardar_contacto. ") +
+          "Si la persona dice que NO a esa propuesta, pregúntale qué hora le viene bien y, con lo que diga, reserva con momento «hora» (hora_pedida), «manana» o «tarde» según corresponda. NO calculas franjas ni horas: el sistema elige una franja de UNA hora dentro del horario de las teleoperadoras y te devuelve la franja que debes decir. Reserva solo cuando la persona haya aceptado una propuesta o elegido una hora. Al confirmar, di SOLO la franja que te devuelve la herramienta («Te llamará una compañera entre las 16:00 y las 17:00»), nunca la hora exacta ni «apuntado: … a las 16:05». Nunca digas «no tengo acceso a esa hora».",
       });
     }
     let text = "";

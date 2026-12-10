@@ -935,11 +935,11 @@ Deno.serve(async (req) => {
       const toolUses = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
       // Red de seguridad: si dice que ya está apuntado sin haber llamado a la herramienta, se le obliga a hacerlo.
       if (response.stop_reason !== "tool_use" && !nudged && round < MAX_TOOL_ROUNDS && !done.has("reservar_cita") && !done.has("guardar_contacto")
-        && calendars.some((c) => c.booking_enabled) && /\bapuntad[oa]\b|te (llama|llamar[aá]|llamamos)\b.{0,40}\b(a las|\d{1,2}:\d{2})/i.test(text)) {
+        && calendars.some((c) => c.booking_enabled) && /\bapuntad[oa]\b|\bte (llama|llamar[aá]n?|llamamos)\b|ya tengo tus datos|en unos minutos/i.test(text)) {
         nudged = true;
         forceTool = true; // en la siguiente vuelta tiene que usar una herramienta, no puede volver a contestar solo con texto
         messages.push({ role: "assistant", content: response.content });
-        messages.push({ role: "user", content: "[Sistema: todavía no has reservado nada con reservar_cita, así que la persona NO tiene la llamada apuntada. Si tienes día, hora, nombre y teléfono, reserva ahora con la herramienta y confirma solo si te devuelve que se ha reservado. Si te falta algo, pídelo sin decir que está apuntado. No menciones este aviso.]" });
+        messages.push({ role: "user", content: "[Sistema: todavía no has reservado nada con reservar_cita, así que la persona NO tiene la llamada apuntada. Si la persona ha aceptado la propuesta de llamada y tienes nombre y teléfono, reserva AHORA con reservar_cita (momento «ahora» si aceptó que le llamen ahora mismo; momento «hora» con hora_pedida si aceptó una franja) y confirma solo si la herramienta te devuelve que se ha reservado. Si te falta algo, pídelo sin decir que está apuntado. No menciones este aviso.]" });
         continue;
       }
       if (response.stop_reason !== "tool_use" || !toolUses.length || round === MAX_TOOL_ROUNDS) break;

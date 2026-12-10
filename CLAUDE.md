@@ -637,3 +637,4 @@ Función `instagram` (migración 0019: `social_accounts`, `social_tokens`, `soci
 
 ### Reel de Emma Magic Party v4 (10/12/2026)
 - Emma pidió que el vídeo no suene a que la presenta ella (su voz es reconocible y el clon no se parece): ahora «Hola, somos Emma Magic Party», todo en plural, voz clonada solo como voz de marca (eleven_v3, una toma, tiempos con Scribe). Añadidos los eventos de Elsa (20/12) y Papá Noel (23/12). 66 s. Fuente solo en el scratchpad de la sesión (`reel/build4.py`, `v4.mp3`). Si no la aprueba: otra voz de marca o regrabar 4-5 min limpios para reclonar.
+- Reel de Emma v5 (10/12/2026): Emma pidió una intro menos eufórica. Audio regenerado sin etiquetas de emoción (eleven_v3, una toma), intro «Hola a todos, somos el equipo de Emma Magic Party y estamos muy contentos…». 62 s. Fuente en el scratchpad (`reel/build5.py`, `v5.mp3`).

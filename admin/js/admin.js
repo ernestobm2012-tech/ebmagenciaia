@@ -52,7 +52,9 @@ export function quickLinks(c, { big = false } = {}) {
   const a = (href, ic, text, cls) => h('a', { class: `qlink ${cls}${big ? ' big' : ''}`, href, target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() }, icon(ic), h('span', {}, text));
   const out = [];
   if (c.website_url) out.push(a(c.website_url, 'globe', 'Su web', 'web'));
+  // Panel propio (otra web) o, si no tiene, el panel de EBM tal como lo ve su gente (modo «ver como cliente»).
   if (c.admin_url && !isHere(c.admin_url)) out.push(a(c.admin_url, 'ext', 'Su panel', 'panel'));
+  else out.push(a(`${location.pathname}?ver=${c.id}`, 'ext', 'Su panel', 'panel'));
   return h('div', { class: 'qlinks' }, out.length ? out : h('span', { class: 'muted small' }, 'Sin enlaces'));
 }
 

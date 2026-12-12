@@ -43,13 +43,36 @@ if (!SUPABASE_URL || !SUPABASE_KEY) {
   window.addEventListener('hashchange', route);
 }
 
+// «Ver como cliente» (solo administración): ?ver=<id> abre el panel de ese negocio tal como lo ve su gente.
+// Se recuerda solo en esa pestaña; los datos son los reales (el administrador puede con todo).
+try {
+  const ver = new URLSearchParams(location.search).get('ver');
+  if (ver && /^[0-9a-f-]{36}$/.test(ver)) { sessionStorage.setItem('ebm-ver', ver); history.replaceState(null, '', location.pathname + location.hash); }
+} catch { /* sin almacenamiento: no hay modo */ }
+const viewAsId = () => { try { return sessionStorage.getItem('ebm-ver'); } catch { return null; } };
+export const viewingAs = () => !!session.viewing;
+
 async function start(s) {
   if (!s) return renderLogin();
   try {
-    const profile = await q(db.from('profiles').select('*').eq('id', s.user.id).maybeSingle());
+    let profile = await q(db.from('profiles').select('*').eq('id', s.user.id).maybeSingle());
     if (!profile) throw new Error('Tu usuario no tiene perfil. Avisa al administrador.');
+    // Administrador mirando el panel de un negocio: se comporta como un usuario de ese negocio.
+    let viewing = null;
+    const verId = profile.role === 'admin' ? viewAsId() : null;
+    if (verId) {
+      viewing = await q(db.from('clients').select('*').eq('id', verId).maybeSingle());
+      if (viewing) profile = { ...profile, role: 'client', modules: null, team_admin: true, full_name: profile.full_name || 'Administración' };
+    }
     // No admin: sus clientes (uno, o varios si es partner) y la marca que debe ver.
     const isAdmin = profile.role === 'admin';
+    if (viewing) {
+      session = { user: s.user, profile, clients: [{ ...viewing, is_own: true }], client: { ...viewing, is_own: true }, brand: null,
+        services: viewing.services || [], clientLogo: viewing.logo_url || null, theme: viewing.theme || null, viewing };
+      db = realDb;
+      applyBrand();
+      return renderShell();
+    }
     const [clients, brands, services] = isAdmin ? [[], [], []]
       : await Promise.all([q(db.rpc('my_clients')), q(db.rpc('my_brand')), q(db.rpc('my_client_services'))]);
     // El logo del negocio (si lo tiene) sale arriba en el menú; sin él, solo el nombre.
@@ -244,11 +267,13 @@ async function route() {
         // En el Resumen, justo debajo del título: instalar la app y activar los avisos.
         if (path === '/' && node.children.length >= 2) {
           // En el panel de un cliente la tarjeta de avisos va al final, para que lo primero sea su trabajo.
-          if (!isAdmin && node.classList.contains('home')) node.append(pushCard(db));
+          if (session.viewing) { /* el administrador no activa avisos desde aquí */ }
+          else if (!isAdmin && node.classList.contains('home')) node.append(pushCard(db));
           else node.children[1].after(pushCard(db));
           if (isAdmin) node.children[1].after(credentialsCard(db));
         }
         if (sampleOn() && !isAdmin) node.prepend(sampleBanner());
+        if (session.viewing) node.prepend(viewBanner());
         outlet.replaceChildren(node);
         // Al cambiar de pantalla se empieza por arriba (no donde estaba la anterior); al refrescar la misma, se queda donde estaba.
         if (path !== lastPath) { window.scrollTo(0, 0); document.querySelector('.main')?.scrollTo?.(0, 0); }
@@ -263,6 +288,12 @@ async function route() {
 }
 
 export const refresh = route;
+
+function viewBanner() {
+  return h('div', { class: 'sample-banner' }, icon('target'),
+    `Estás viendo el panel de ${session.viewing.name} tal como lo ve su equipo (datos reales). `,
+    h('a', { href: '#/', onclick: (e) => { e.preventDefault(); try { sessionStorage.removeItem('ebm-ver'); } catch {} location.href = location.pathname + '#/clientes'; } }, 'Volver a administración'));
+}
 
 // ¿Puede este usuario ver esta parte del panel? Admin y quien no tiene lista (null) lo ven todo.
 export function can(key) {

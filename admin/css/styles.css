@@ -703,10 +703,10 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .tabbar-wrap { display: none; }
 @media (max-width: 760px) {
   /* Cabecera: logos y salir; el menú pasa abajo. */
-  .shell.client .sidebar nav { display: none; }
-  .shell.client .sidebar { padding: 10px 14px; }
-  .shell.client .main { padding: 16px 14px 96px; }
-  .shell.client h1 { font-size: 24px; }
+  .shell:is(.client,.admin) .sidebar nav { display: none; }
+  .shell:is(.client,.admin) .sidebar { padding: 10px 14px; }
+  .shell:is(.client,.admin) .main { padding: 16px 14px 96px; background: #F6F9FC; }
+  .shell:is(.client,.admin) h1 { font-size: 24px; letter-spacing: -.02em; }
   .sample-banner { font-size: 12.5px; padding: 8px 12px; margin: 0 0 12px; gap: 8px; }
 
   /* Barra inferior */
@@ -725,16 +725,16 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
   .more-sheet a svg.i { width: 22px; height: 22px; }
 
   /* Las tablas se convierten en tarjetas */
-  .shell.client .cards-m, .modal .cards-m { overflow: visible; border: 0; background: none; box-shadow: none; }
-  .shell.client .cards-m table, .shell.client .cards-m tbody, .modal .cards-m table, .modal .cards-m tbody { display: block; width: 100%; }
-  .shell.client .cards-m thead, .modal .cards-m thead { display: none; }
-  .shell.client .cards-m tr, .modal .cards-m tr { display: flex; flex-direction: column; gap: 3px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; box-shadow: 0 6px 16px -14px rgba(18, 41, 74, .5); }
-  .shell.client .cards-m tr.clickable:active, .modal .cards-m tr.clickable:active { background: var(--blue-wash); }
-  .shell.client .cards-m td, .modal .cards-m td { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 2px 0; border: 0; text-align: right; font-size: 14px; white-space: normal; }
-  .shell.client .cards-m td::before, .modal .cards-m td::before { content: attr(data-label); color: var(--ink-soft); font-size: 12.5px; text-align: left; flex: none; }
-  .shell.client .cards-m td.primary, .modal .cards-m td.primary { order: -1; display: block; text-align: left; font-size: 16px; padding-bottom: 4px; }
-  .shell.client .cards-m td.primary::before, .modal .cards-m td.primary::before { display: none; }
-  .shell.client .cards-m td .clip, .modal .cards-m td .clip { white-space: normal; max-width: none; }
+  .shell:is(.client,.admin) .cards-m, .modal .cards-m { overflow: visible; border: 0; background: none; box-shadow: none; }
+  .shell:is(.client,.admin) .cards-m table, .shell:is(.client,.admin) .cards-m tbody, .modal .cards-m table, .modal .cards-m tbody { display: block; width: 100%; }
+  .shell:is(.client,.admin) .cards-m thead, .modal .cards-m thead { display: none; }
+  .shell:is(.client,.admin) .cards-m tr, .modal .cards-m tr { display: flex; flex-direction: column; gap: 3px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; box-shadow: 0 6px 16px -14px rgba(18, 41, 74, .5); }
+  .shell:is(.client,.admin) .cards-m tr.clickable:active, .modal .cards-m tr.clickable:active { background: var(--blue-wash); }
+  .shell:is(.client,.admin) .cards-m td, .modal .cards-m td { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 2px 0; border: 0; text-align: right; font-size: 14px; white-space: normal; }
+  .shell:is(.client,.admin) .cards-m td::before, .modal .cards-m td::before { content: attr(data-label); color: var(--ink-soft); font-size: 12.5px; text-align: left; flex: none; }
+  .shell:is(.client,.admin) .cards-m td.primary, .modal .cards-m td.primary { order: -1; display: block; text-align: left; font-size: 16px; padding-bottom: 4px; }
+  .shell:is(.client,.admin) .cards-m td.primary::before, .modal .cards-m td.primary::before { display: none; }
+  .shell:is(.client,.admin) .cards-m td .clip, .modal .cards-m td .clip { white-space: normal; max-width: none; }
 
   /* Fichas y editor de presupuesto: ventana a pantalla casi completa y cómoda */
   .modal { max-height: 92vh; }
@@ -897,3 +897,45 @@ tr.lead-averia:hover td { background: #FBCFCF; }
 
 .call-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; margin: 0 0 14px; border: 1px solid var(--line, #E7DED7); border-radius: 12px; background: var(--surface, #F8F4F1); }
 .call-bar .call-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; }
+
+
+/* ---------- accesos directos a la web y al panel de cada cliente ---------- */
+.qlinks { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.qlink { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--line); background: #fff; color: var(--blue-strong); white-space: nowrap; }
+.qlink svg.i { width: 15px; height: 15px; }
+.qlink:hover { background: var(--blue-wash); border-color: var(--blue); }
+.qlink.panel { background: var(--blue); border-color: var(--blue); color: #fff; }
+.qlink.panel:hover { background: var(--blue-strong); border-color: var(--blue-strong); }
+.qlink.big { padding: 9px 16px; font-size: 14px; }
+.qlink.big svg.i { width: 18px; height: 18px; }
+
+/* ---------- administración como aplicación en el móvil ---------- */
+@media (max-width: 760px) {
+  .shell.admin .sidebar { background: #fff; }
+  .shell.admin .brand .logo { height: 30px; }
+  .shell.admin .who { font-weight: 800; color: var(--navy); letter-spacing: .06em; text-transform: uppercase; font-size: 11px; }
+  /* Tarjetas de cifras más grandes y táctiles */
+  .shell.admin .kpi { background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 16px -14px rgba(18, 41, 74, .5); }
+  /* Pestañas de la ficha del cliente: tira que se desliza con el dedo, botones tipo píldora */
+  .shell.admin .tabs { border-bottom: 0; gap: 8px; padding-bottom: 10px; scrollbar-width: none; position: sticky; top: 52px; z-index: 30; background: #F6F9FC; padding-top: 6px; }
+  .shell.admin .tabs::-webkit-scrollbar { display: none; }
+  .shell.admin .tab { flex: none; white-space: nowrap; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 14px; }
+  .shell.admin .tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  /* Cabecera de la ficha del cliente: accesos directos arriba y a todo el ancho */
+  .shell.admin .title-row .qlinks { order: 5; flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .shell.admin .title-row .qlink.big { justify-content: center; padding: 13px 10px; font-size: 15px; }
+  .shell.admin .title-row .qlinks:has(.qlink:only-child) { grid-template-columns: 1fr; }
+  /* En las tarjetas de la lista, los accesos son botones grandes */
+  .shell.admin .cards-m td .qlinks { gap: 8px; }
+  .shell.admin .cards-m td .qlink { padding: 9px 14px; font-size: 14px; }
+  .shell.admin .cards-m td:has(.qlinks) { justify-content: flex-start; padding-top: 6px; }
+  .shell.admin .cards-m td:has(.qlinks)::before { display: none; }
+  /* Formularios y botones cómodos para el pulgar */
+  .shell.admin .btn { min-height: 44px; }
+  .shell.admin .form .actions .btn { flex: 1 1 100%; }
+}
+
+@media (min-width: 761px) {
+  .shell.admin .sidebar nav a { display: flex; align-items: center; gap: 12px; }
+  .shell.admin .sidebar nav a svg.i { width: 20px; height: 20px; flex: none; }
+}

@@ -13,20 +13,20 @@ import { documentsTab } from './documents.js';
 import { catalogPage } from './catalog.js';
 import { tryChatTab } from './trychat.js';
 import {
-  h, q, table, tabs, badge, kpi, field, modal, toast, formData, errorText, slugify,
+  icon, h, q, table, tabs, badge, kpi, field, modal, toast, formData, errorText, slugify,
   fmtDate, fmtNum, fmtEur, fmtUsd, monthStart,
 } from './ui.js';
 
 export const adminNav = [
-  { href: '#/', label: 'Resumen' },
-  { href: '#/contactos', label: 'Contactos web' },
-  { href: '#/clientes', label: 'Clientes' },
-  { href: '#/actividad', label: 'Actividad' },
-  { href: '#/estadisticas', label: 'Estadísticas' },
-  { href: '#/impresoras', label: 'Impresoras' },
-  { href: '#/costes', label: 'Costes y margen' },
-  { href: '#/gastos', label: 'Gastos' },
-  { href: '#/usuarios', label: 'Usuarios' },
+  { href: '#/', label: 'Resumen', icon: 'home' },
+  { href: '#/clientes', label: 'Clientes', icon: 'star' },
+  { href: '#/actividad', label: 'Actividad', icon: 'chat' },
+  { href: '#/contactos', label: 'Contactos web', short: 'Contactos', icon: 'users' },
+  { href: '#/estadisticas', label: 'Estadísticas', icon: 'chart' },
+  { href: '#/impresoras', label: 'Impresoras', icon: 'print' },
+  { href: '#/costes', label: 'Costes y margen', icon: 'target' },
+  { href: '#/gastos', label: 'Gastos', icon: 'euro' },
+  { href: '#/usuarios', label: 'Usuarios', icon: 'shield' },
 ];
 
 export const adminRoutes = [
@@ -44,6 +44,17 @@ export const adminRoutes = [
 
 const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
 const page = (title, ...children) => h('div', { class: 'page' }, h('h1', {}, title), children);
+
+// Accesos directos de un cliente: su web y su panel (se abren en otra pestaña).
+// Si el panel del cliente es este mismo (EBM), no se enseña el botón: ya estás dentro.
+const isHere = (url) => { try { const u = new URL(url); return u.origin === location.origin && u.pathname.startsWith('/admin'); } catch { return false; } };
+export function quickLinks(c, { big = false } = {}) {
+  const a = (href, ic, text, cls) => h('a', { class: `qlink ${cls}${big ? ' big' : ''}`, href, target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() }, icon(ic), h('span', {}, text));
+  const out = [];
+  if (c.website_url) out.push(a(c.website_url, 'globe', 'Su web', 'web'));
+  if (c.admin_url && !isHere(c.admin_url)) out.push(a(c.admin_url, 'ext', 'Su panel', 'panel'));
+  return h('div', { class: 'qlinks' }, out.length ? out : h('span', { class: 'muted small' }, 'Sin enlaces'));
+}
 
 // Clientes con sus cifras del mes: conversaciones y gasto de IA.
 async function clientsWithMonth(month) {
@@ -93,11 +104,12 @@ async function overview() {
       kpi('Errores', fmtNum(errors), errors ? 'Revisa Actividad › Errores' : 'Todo en orden')),
     h('h2', {}, 'Clientes'),
     table([
-      { label: 'Cliente', cell: (r) => r.name },
+      { label: 'Cliente', cell: (r) => r.name, primary: true },
       { label: 'Estado', cell: (r) => badge(r.status) },
       { label: 'Conversaciones', num: true, cell: (r) => fmtNum(r.conversations) },
       { label: 'Coste IA', num: true, cell: (r) => fmtUsd(r.cost_usd) },
       { label: 'Tope usado', num: true, cell: budgetCell },
+      { label: 'Accesos', cell: (r) => quickLinks(r) },
     ], rows, { empty: 'Aún no hay clientes. Crea el primero en Clientes.', onRow: (r) => (location.hash = `#/clientes/${r.id}`) }));
 }
 
@@ -164,6 +176,8 @@ function clientForm(client, onSaved, partners = []) {
       field('Tope mensual de IA ($)', h('input', { name: 'ai_budget_usd', type: 'number', min: 0, step: '0.01', value: c.ai_budget_usd ?? 20 }),
         'Si se supera, el agente de este cliente se frena.'),
       field('Web', h('input', { name: 'website_url', type: 'url', placeholder: 'https://', value: c.website_url || '' })),
+      field('Panel de su negocio', h('input', { name: 'admin_url', type: 'url', placeholder: 'https://', value: c.admin_url || '' }),
+        'Dirección del panel donde gestiona su negocio. Sale como acceso directo en Clientes.'),
       field('Persona de contacto', h('input', { name: 'contact_name', value: c.contact_name || '' })),
       field('Correo de contacto', h('input', { name: 'contact_email', type: 'email', value: c.contact_email || '' })),
       field('Otro correo de contacto', h('input', { name: 'contact_email_alt', type: 'email', value: c.contact_email_alt || '' }),
@@ -214,13 +228,14 @@ async function clientsPage() {
   return page('Clientes',
     h('div', { class: 'toolbar' }, h('button', { class: 'btn primary', type: 'button', onclick: add }, 'Nuevo cliente')),
     table([
-      { label: 'Cliente', cell: (r) => r.name },
+      { label: 'Cliente', cell: (r) => r.name, primary: true },
       { label: 'Estado', cell: (r) => badge(r.status) },
-      { label: 'Servicios', cell: servicesText },
-      { label: 'A través de', cell: (r) => nameOf[r.parent_client_id] || '—' },
-      { label: 'Plan', cell: (r) => r.plan || '—' },
+      { label: 'Servicios', cell: servicesText, hideM: true },
+      { label: 'A través de', cell: (r) => nameOf[r.parent_client_id] || '—', hideM: true },
+      { label: 'Plan', cell: (r) => r.plan || '—', hideM: true },
       { label: 'Cuota', num: true, cell: (r) => fmtEur(r.monthly_fee_eur) },
-      { label: 'Alta', cell: (r) => fmtDate(r.created_at) },
+      { label: 'Alta', cell: (r) => fmtDate(r.created_at), hideM: true },
+      { label: 'Accesos', cell: (r) => quickLinks(r) },
     ], clients, { empty: 'Aún no hay clientes.', onRow: (r) => (location.hash = `#/clientes/${r.id}`) }));
 }
 
@@ -247,6 +262,7 @@ async function clientPage(id) {
     h('div', { class: 'title-row' }, h('h1', {}, client.name), badge(client.status),
       h('span', { class: 'muted small' }, servicesText(client)),
       h('div', { class: 'spacer' }),
+      quickLinks(client, { big: true }),
       client.status === 'paused'
         ? h('button', { class: 'btn', type: 'button', onclick: () => setStatus('active') }, 'Reactivar')
         : h('button', { class: 'btn', type: 'button', onclick: () => setStatus('paused') }, 'Pausar')),

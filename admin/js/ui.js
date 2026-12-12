@@ -84,6 +84,8 @@ export function badge(status) {
 // columns: [{ label, cell: (row) => Node|string, num?: bool }]
 export function table(columns, rows, { empty = 'Todavía no hay datos.', onRow, rowClass = null } = {}) {
   if (!rows.length) return h('p', { class: 'empty' }, empty);
+  // Si ninguna columna hace de título, la primera lo hace en las tarjetas del móvil.
+  if (!columns.some((c) => c.primary)) columns = columns.map((c, i) => (i === 0 ? { ...c, primary: true } : c));
   // En el móvil cada fila se convierte en una tarjeta (cards-m); «primary» marca la columna que hace de título.
   return h('div', { class: 'table-wrap cards-m' },
     h('table', {},
@@ -153,6 +155,9 @@ const ICONS = {
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   star: '<path d="M12 3.5l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.9l6.1-.8z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  euro: '<path d="M17 6.5A6 6 0 1 0 17 17.5M4 10h9M4 14h9"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 };
 export function icon(name, cls = 'i') {

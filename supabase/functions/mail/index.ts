@@ -1,4 +1,4 @@
-// Prepara correos desde los buzones de DonDominio (ebermejo@ e info@ebmagenciaia.es).
+// Prepara correos desde los buzones de DonDominio (ebermejo@, info@ y administracion@ebmagenciaia.es).
 // La llama la base de datos al insertar una fila en `outgoing_mail` y solo recibe
 // { id }: los datos los lee ella misma y marca la fila para no repetirla.
 //   mode = 'draft' -> deja el correo en Borradores por IMAP (sale en Outlook)
@@ -33,6 +33,7 @@ const signature = (name: string, email: string) => `
 const ACCOUNTS: Record<string, { email: string; name: string; secret: string }> = {
   ebermejo: { email: "ebermejo@ebmagenciaia.es", name: "Ernesto Bermejo", secret: "MAIL_EBERMEJO_PASSWORD" },
   info: { email: "info@ebmagenciaia.es", name: "EBM Agencia IA", secret: "MAIL_INFO_PASSWORD" },
+  administracion: { email: "administracion@ebmagenciaia.es", name: "Administración · EBM Agencia IA", secret: "MAIL_ADMINISTRACION_PASSWORD" },
 };
 
 const json = (body: unknown, status = 200) =>
@@ -193,6 +194,7 @@ Deno.serve(async (req) => {
 
   try {
     const acc = ACCOUNTS[row.account];
+    if (!acc) throw new Error(`Cuenta de correo desconocida: ${row.account}`);
     const pass = Deno.env.get(acc.secret);
     if (!pass) throw new Error(`Falta el secreto ${acc.secret} en Supabase.`);
     const to: string[] = row.to_addr ?? [], cc: string[] = row.cc_addr ?? [];

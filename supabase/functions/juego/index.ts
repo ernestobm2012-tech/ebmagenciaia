@@ -1,0 +1,59 @@
+// Contador del videojuego de Chozas, sin cookies y sin guardar la IP.
+//   {a:"visita", r} -> 204
+//   {a:"uvas", t}   -> {id}   (alguien ha cogido las 12 uvas en t segundos)
+//   {a:"nombre", id, n} -> 204 (nombre que escribe quien las ha cogido)
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|^whatsapp|telegrambot|curl|wget|python|node-fetch|axios|monitor|pingdom|pagespeed/i;
+
+async function hmac(data: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  if (req.method !== "POST") return new Response(null, { status: 405, headers: CORS });
+  const ok = () => new Response(null, { status: 204, headers: CORS });
+  const ua = req.headers.get("user-agent") ?? "";
+  if (!ua || BOT.test(ua)) return ok();
+
+  let body: { a?: unknown; r?: unknown; t?: unknown; id?: unknown; n?: unknown } = {};
+  try { body = JSON.parse((await req.text()).slice(0, 2000)); } catch { return ok(); }
+
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
+  const ip = (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "desconocida";
+  const visitor = await hmac(`juego|${day}|${ip}|${ua}`);
+  const device = /ipad|tablet/i.test(ua) ? "tablet" : /mobi|android|iphone/i.test(ua) ? "móvil" : "ordenador";
+  const full = async (table: string, max: number) =>
+    ((await db.from(table).select("id", { count: "exact", head: true }).eq("day", day).eq("visitor", visitor)).count ?? 0) >= max;
+
+  if (body.a === "visita") {
+    if (await full("juego_visitas", 60)) return ok();
+    let referrer: string | null = null;
+    if (typeof body.r === "string" && body.r) {
+      try {
+        const host = new URL(body.r).hostname.replace(/^www\./, "");
+        if (host && host !== "ernestobm2012-tech.github.io" && host !== "ebmagenciaia.es") referrer = host.slice(0, 100);
+      } catch { /* sin origen */ }
+    }
+    await db.from("juego_visitas").insert({ day, visitor, referrer, device });
+  } else if (body.a === "uvas") {
+    const t = Math.round(Number(body.t));
+    if (!(t >= 20 && t <= 86400) || await full("juego_records", 20)) return ok();
+    const { data } = await db.from("juego_records").insert({ day, visitor, segundos: t, device }).select("id").single();
+    return new Response(JSON.stringify({ id: data?.id }), { headers: { ...CORS, "Content-Type": "application/json" } });
+  } else if (body.a === "nombre" && typeof body.id === "string" && typeof body.n === "string") {
+    const nombre = body.n.replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 24);
+    if (nombre) await db.from("juego_records").update({ nombre }).eq("id", body.id).eq("visitor", visitor);
+  }
+  return ok();
+});

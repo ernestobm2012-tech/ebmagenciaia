@@ -104,16 +104,54 @@ function demosSection(rows) {
     ], DEMOS));
 }
 
+const GAME_URL = 'https://ebmagenciaia.es/chozas/';
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+function gameSection(g) {
+  const byDay = Object.fromEntries((g.daily || []).map((d) => [d.day, d]));
+  const get = (day) => byDay[day] || { visits: 0, people: 0 };
+  const days = lastDays(7);
+  const max = Math.max(1, ...days.map((d) => get(d).visits));
+  const today = get(madridDay(0));
+  const records = g.records || [];
+  return section('Videojuego de Chozas', 'Solo lo ves tú. Cuenta las visitas al enlace público del juego y guarda a quien coge las 12 uvas.',
+    h('p', { class: 'small' }, 'Enlace para compartir: ', h('a', { href: GAME_URL, target: '_blank', rel: 'noopener' }, GAME_URL)),
+    h('div', { class: 'kpis' },
+      kpi('Visitas hoy', fmtNum(today.visits), `${fmtNum(today.people)} personas`),
+      kpi('Visitas 30 días', fmtNum(sum((g.daily || []).map((d) => d.visits))), `${fmtNum(sum((g.daily || []).map((d) => d.people)))} personas-día`),
+      kpi('Han cogido las 12', fmtNum(records.length), records.length ? `mejor tiempo ${clock(Math.min(...records.map((r) => r.segundos)))}` : 'todavía nadie')),
+    h('h3', {}, 'Quién ha llegado a las 12 uvas'),
+    table([
+      { label: 'Nombre', cell: (r) => r.nombre },
+      { label: 'Tiempo', num: true, cell: (r) => clock(r.segundos) },
+      { label: 'Cuándo', cell: (r) => new Date(r.created_at).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) },
+      { label: 'Aparato', cell: (r) => r.device || '' },
+    ], records, { empty: 'Todavía nadie.' }),
+    h('h3', { style: 'margin-top:16px' }, 'Visitas por día'),
+    table([
+      { label: 'Día', cell: (r) => dayLabel(r) },
+      { label: 'Visitas', num: true, cell: (r) => fmtNum(get(r).visits) },
+      { label: 'Personas', num: true, cell: (r) => fmtNum(get(r).people) },
+      { label: '', cell: (r) => bar(get(r).visits, max) },
+    ], days),
+    h('h3', { style: 'margin-top:16px' }, 'De dónde vienen'),
+    table([
+      { label: 'Origen', cell: (r) => r.ref },
+      { label: 'Visitas', num: true, cell: (r) => fmtNum(r.visits) },
+    ], g.referrers || [], { empty: 'Aún no hay visitas.' }));
+}
+
 export async function statsPage() {
   const wrap = h('div', { class: 'page' }, h('h1', {}, 'Estadísticas'), h('p', { class: 'muted' }, 'Cargando…'));
   try {
-    const [web, demos] = await Promise.all([
+    const [web, demos, game] = await Promise.all([
       q(db.rpc('admin_web_stats', { p_days: 30 })),
       q(db.rpc('admin_demo_stats', { p_days: 30 })),
+      q(db.rpc('admin_juego_stats')),
     ]);
     wrap.replaceChildren(h('h1', {}, 'Estadísticas'),
       h('p', { class: 'muted' }, 'Quién entra en la web pública y cuánto se usa cada demo. Se actualiza cada vez que abres esta pantalla.'),
-      webSection(web), demosSection(demos));
+      webSection(web), demosSection(demos), gameSection(game));
   } catch (err) {
     wrap.replaceChildren(h('h1', {}, 'Estadísticas'), h('p', { class: 'error' }, 'No se pudieron cargar las estadísticas.'));
   }

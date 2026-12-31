@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const M = window.MAPA;
+const pisos = new Map(); // superficies sobre las que se anda (se llena al final)
 const pts = a => { const r = []; for (let i = 0; i < a.length; i += 2) r.push([a[i] / 10, a[i + 1] / 10]); return r; };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -666,7 +667,7 @@ function moverVecinos(dt) {
     a = v.c.p[v.i]; b = v.c.p[v.i + 1]; L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, lado = v.dir * (v.c.ancho / 2 - 0.8);
     const x = a[0] + (b[0] - a[0]) * v.s - uz * lado, z = a[1] + (b[1] - a[1]) * v.s + ux * lado;
-    v.g.position.set(x, RELIEVE(x, z), z); v.g.rotation.y = Math.atan2(ux * v.dir, uz * v.dir);
+    v.g.position.set(x, PISO(x, z), z); v.g.rotation.y = Math.atan2(ux * v.dir, uz * v.dir);
     const d = Math.hypot(x - jugador.position.x, z - jugador.position.z);
     v.g.visible = d < 220;
     if (v.g.visible) andar(v.g, v.fase += dt * 6, 0.6);
@@ -937,7 +938,7 @@ function cuadro(ahora) {
   moverVecinos(dt); moverChispas(dt);
 
   // cámara: se acerca si una casa se interpone
-  const p = jugador.position, hs = RELIEVE(p.x, p.z);
+  const p = jugador.position, hs = PISO(p.x, p.z);
   p.y = hs;
   let dist = 8.5, alto = 4.2 + camAlto;
   for (let d = 1.5; d <= 8.5; d += 0.5) if (ocupado(p.x - Math.sin(camAng) * d, p.z - Math.cos(camAng) * d)) {
@@ -984,6 +985,48 @@ function cuadro(ahora) {
   }
 }
 
+// ---------- el muñeco pisa lo que se ve ----------
+// En las cuestas el suelo dibujado (triángulos grandes) queda por encima de la altura real y lo tapaba.
+// Se guardan las superficies planas cercanas al suelo y se anda por la más alta que haya debajo.
+{
+  const M5 = 5, v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], n = new THREE.Vector3(), tr = new THREE.Triangle();
+  const moviles = new Set([jugador, estrellas, luna, ...uvas.map(u => u.m), ...vecinos.map(v_ => v_.g), ...gentePuesta]);
+  scene.updateMatrixWorld(true);
+  const meterSuelo = o => {
+    if (moviles.has(o)) return;
+    o.children.forEach(meterSuelo);
+    if (!o.isMesh || o.isInstancedMesh || o.material.transparent) return;
+    const a = o.geometry.attributes.position, idx = o.geometry.index, N = idx ? idx.count : a.count;
+    for (let i = 0; i < N; i += 3) {
+      for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(a, idx ? idx.getX(i + k) : i + k).applyMatrix4(o.matrixWorld);
+      tr.set(v[0], v[1], v[2]);
+      if (tr.getArea() < 1.5) continue;
+      tr.getNormal(n); if (Math.abs(n.y) < 0.85) continue;
+      if (Math.min(...v.map(q => q.y - RELIEVE(q.x, q.z))) > 1.8) continue; // tejados y porches, no
+      const t = [v[0].x, v[0].y, v[0].z, v[1].x, v[1].y, v[1].z, v[2].x, v[2].y, v[2].z];
+      for (let x = Math.floor(Math.min(t[0], t[3], t[6]) / M5); x <= Math.floor(Math.max(t[0], t[3], t[6]) / M5); x++)
+        for (let z = Math.floor(Math.min(t[2], t[5], t[8]) / M5); z <= Math.floor(Math.max(t[2], t[5], t[8]) / M5); z++) {
+          const k = x * 100000 + z; let l = pisos.get(k); if (!l) pisos.set(k, l = []); l.push(t);
+        }
+    }
+  };
+  scene.children.forEach(meterSuelo);
+  for (const g of gentePuesta) g.position.y = PISO(g.position.x, g.position.z);
+}
+function PISO(x, z) {
+  const base = RELIEVE(x, z); let y = base;
+  for (const t of pisos.get(Math.floor(x / 5) * 100000 + Math.floor(z / 5)) || []) {
+    const d = (t[5] - t[8]) * (t[0] - t[6]) + (t[6] - t[3]) * (t[2] - t[8]);
+    if (!d) continue;
+    const a = ((t[5] - t[8]) * (x - t[6]) + (t[6] - t[3]) * (z - t[8])) / d;
+    const b = ((t[8] - t[2]) * (x - t[6]) + (t[0] - t[6]) * (z - t[8])) / d;
+    if (a < 0 || b < 0 || a + b > 1) continue;
+    const h = a * t[1] + b * t[4] + (1 - a - b) * t[7];
+    if (h > y && h - base < 1.8) y = h;
+  }
+  return y;
+}
+
 // conservar la partida si la página se actualiza
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ modo, tiempo, enBici, x: jugador.position.x, z: jugador.position.z, camAng, c: uvas.map(u => u.cogida) }));
@@ -997,5 +1040,5 @@ function arrancar(d) {
   requestAnimationFrame(cuadro);
 }
 { const hora = new Date().getHours(); if (hora >= 18 || hora < 8) ponerNoche(true); }
-window.__juego = { escena: scene, tiendas, ponerNoche, jugador, uvas, sitios, empezar, get estado() { return { modo, cogidas, tiempo, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; }, mirarA(a) { camAng = a; } };
+window.__juego = { piso: PISO, escena: scene, tiendas, ponerNoche, jugador, uvas, sitios, empezar, get estado() { return { modo, cogidas, tiempo, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; }, mirarA(a) { camAng = a; } };
 if (hot && hot.ready) hot.ready(arrancar); else arrancar((hot && hot.data) || null);

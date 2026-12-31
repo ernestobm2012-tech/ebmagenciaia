@@ -27,6 +27,7 @@ canvas{display:block}
 #baerea{top:calc(56px + env(safe-area-inset-top))}
 #bnoche{top:calc(110px + env(safe-area-inset-top))}
 #bnota{top:calc(164px + env(safe-area-inset-top))}
+#bmusica{top:calc(218px + env(safe-area-inset-top))}
 .arriba.on{background:#ffd23f}
 input#nombre{width:100%;box-sizing:border-box;border:2px solid #cbbfa8;border-radius:12px;padding:10px;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text;touch-action:auto}
 textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;padding:10px;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text;touch-action:auto}
@@ -56,6 +57,7 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 <button class="arriba" id="baerea" aria-label="Vista aérea">🦅</button>
 <button class="arriba" id="bnoche" aria-label="Noche o día">🌙</button>
 <button class="arriba" id="bnota" aria-label="Apuntar una corrección">📝</button>
+<button class="arriba" id="bmusica" aria-label="Música">🎵</button>
 <div class="velo" id="notas" hidden><div class="caja">
   <h1>Nota de corrección</h1><p id="donde"></p>
   <textarea id="texto" placeholder="Ej.: esta casa es blanca, con la puerta verde y dos balcones"></textarea>
@@ -72,7 +74,7 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
   <p>Muévete con la palanca (o las flechas). Arrastra por la pantalla para mirar. Con 🚲 vas en bici.</p>
   <button id="jugar">Buscar las uvas 🍇</button>
   <button class="sec" id="pasear">Solo pasear por el pueblo</button>
-  <small>Calles: © OpenStreetMap y Overture Maps (ODbL). Casas: © D. G. del Catastro. Tejados: ortofoto PNOA © IGN (CC BY 4.0). Cuestas: MDT05 © IGN (CC BY 4.0). Las fachadas son inventadas y los comercios llevan el nombre cambiado. Se cuentan las visitas sin cookies.</small>
+  <small>Calles: © OpenStreetMap y Overture Maps (ODbL). Casas: © D. G. del Catastro. Tejados: ortofoto PNOA © IGN (CC BY 4.0). Cuestas: MDT05 © IGN (CC BY 4.0). Las fachadas son inventadas y los comercios llevan el nombre cambiado (menos Mi Pequeño Rincón). Se cuentan las visitas sin cookies.</small>
 </div></div>
 <div class="velo" id="fin" hidden><div class="caja">
   <h1>¡Feliz 2027! 🎆</h1><p id="resumen"></p>
@@ -81,13 +83,14 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="mapa.js?v=7"></script>
-<script src="relieve.js?v=7"></script>
-<script src="centro.js?v=7"></script>
-<script src="colegio.js?v=7"></script>
-<script src="plaza.js?v=7"></script>
-<script src="monumentos.js?v=7"></script>
-<script src="registro.js?v=7"></script>
-<script src="juego.js?v=7"></script>
+<script src="mapa.js?v=8"></script>
+<script src="relieve.js?v=8"></script>
+<script src="centro.js?v=8"></script>
+<script src="colegio.js?v=8"></script>
+<script src="plaza.js?v=8"></script>
+<script src="monumentos.js?v=8"></script>
+<script src="registro.js?v=8"></script>
+<script src="musica.js?v=8"></script>
+<script src="juego.js?v=8"></script>
 </body>
 </html>

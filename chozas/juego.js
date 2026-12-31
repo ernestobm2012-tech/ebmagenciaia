@@ -539,13 +539,14 @@ function enCalle(x, z) {
 }
 const SITIOS = [
   ['Plaza de la Constitución', 6, -76], ['Ayuntamiento', 12, -94], ['La iglesia', 55, 106],
-  ['Centro de salud', -392, 490], ['Biblioteca', 253, 87], ['Mi Pequeño Rincón', -199, 195],
+  ['Centro de salud', -392, 490], ['Biblioteca', 253, 87], ['Mi Pequeño Rincón', -226.4, 220.4],
   ['Parque de las Espigas', -232, -533], ['Las pistas', -359, 84], ['Parque infantil del oeste', -571, 74],
   ['Parque infantil del sur', -254, 279], ['Campo de fútbol', 662, 299], ['Calle Mayor', 0, 0]
 ];
 const mayor = calles.find(c => c.nombre === 'Calle Mayor');
 if (mayor) { const p = mayor.p[mayor.p.length >> 1]; SITIOS[11][1] = p[0]; SITIOS[11][2] = p[1]; }
-const sitios = SITIOS.map(([nombre, x, z]) => { const [px, pz] = enCalle(x, z); return { nombre, x: px, z: pz }; });
+// la de Mi Pequeño Rincón va dentro del centro comercial, en su puerta: no se arrastra a la calle
+const sitios = SITIOS.map(([nombre, x, z]) => { const [px, pz] = nombre === 'Mi Pequeño Rincón' ? [x, z] : enCalle(x, z); return { nombre, x: px, z: pz }; });
 for (const s of sitios) if (!['Ayuntamiento', 'La iglesia', 'Calle Mayor'].includes(s.nombre)) cartel(s.nombre, s.x, 8.5, s.z, 10);
 
 // ---------- uvas ----------
@@ -696,6 +697,7 @@ const reloj = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 function avisar(t, seg = 2.5) { $('aviso').textContent = t; $('aviso').style.opacity = 1; avisoT = seg; }
 function marcador() { $('top').textContent = modo === 'paseo' ? '🚶 Paseando' : `🍇 ${cogidas}/12 · ${reloj(tiempo)}`; }
 function empezar(m) {
+  MUSICA.arrancar();
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   modo = m; tiempo = 0; cogidas = 0; tSin = 9;
   uvas.forEach(u => { u.cogida = false; u.m.visible = m === 'juego'; });
@@ -713,7 +715,7 @@ function ganar() {
   marcador(); modo = 'fin'; let mejor = 0;
   try { mejor = +localStorage.getItem('chozas-mejor') || 0; if (!mejor || tiempo < mejor) localStorage.setItem('chozas-mejor', tiempo); } catch (e) {}
   $('resumen').textContent = `Las 12 uvas en ${reloj(tiempo)}. ` + (!mejor ? 'Primer récord del pueblo.' : tiempo < mejor ? `¡Nuevo récord! Antes: ${reloj(mejor)}.` : `Tu récord: ${reloj(mejor)}.`);
-  REGISTRO.uvas(tiempo); campanadas(); cohetes(); setTimeout(() => { if (modo === 'fin') $('fin').hidden = false; }, 4000);
+  REGISTRO.uvas(tiempo); MUSICA.parar(); setTimeout(MUSICA.arrancar, 10000); campanadas(); cohetes(); setTimeout(() => { if (modo === 'fin') $('fin').hidden = false; }, 4000);
 }
 
 // ---------- fuegos artificiales ----------

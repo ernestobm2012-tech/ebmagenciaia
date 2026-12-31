@@ -71,12 +71,27 @@ function crearCentro({ scene, quad, trozo, meter, edificios }) {
   panel(42, -A, TECHO - 0.45, T1 - T0, 0.9, verja, 0, -1); panel(L, 0, TECHO - 0.45, P2 * 2, 0.9, verja, 1, 0);
   for (const u of [T0, T1]) pared(u, -A - 0.05, u + 0.18, -A - 0.05, 0, TECHO, GRANATE);
   for (const v of [-P2, P2 - 0.18]) pared(L + 0.05, v, L + 0.05, v + 0.18, 0, TECHO, GRANATE);
-  // cartel de Mi Pequeña Rancón, a la izquierda de la entrada
-  panel(27, -A - 0.14, 3.75, 4.2, 1.8, mat(lienzo(512, 220, g => {
-    g.fillStyle = '#f7f5ef'; g.fillRect(0, 0, 512, 220); g.strokeStyle = '#222'; g.lineWidth = 6; g.strokeRect(3, 3, 506, 214);
-    g.fillStyle = '#4c5a2c'; g.textAlign = 'center'; g.font = '700 70px Georgia,serif'; g.fillText('MPR', 92, 110);
-    g.font = '700 38px Georgia,serif'; g.fillText('Mi Pequeña', 340, 82); g.fillText('Rancón', 340, 128); g.fillStyle = '#555'; g.font = '600 25px system-ui,sans-serif'; g.fillText('Cumpleaños y celebraciones', 340, 180);
-  })), 0, -1);
+  // ---- Mi Pequeño Rincón: con su nombre y su logo ----
+  const logo = new Image(), conLogo = [];
+  const lienzoMPR = (w, h, f) => { const m = mat(lienzo(w, h, g => f(g, null))); conLogo.push(() => { f(m.map.image.getContext('2d'), logo); m.map.needsUpdate = true; }); return m; };
+  logo.onload = () => conLogo.forEach(f => f());
+  logo.src = 'logo-mpr.jpg';
+  const poner = (g, img, x, y, alto) => { if (img) g.drawImage(img, x, y, alto * img.width / img.height, alto); };
+  // cartel de fuera, a la izquierda de la entrada
+  panel(27, -A - 0.14, 3.75, 4.8, 2.1, lienzoMPR(512, 224, (g, img) => {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 224); g.strokeStyle = '#222'; g.lineWidth = 6; g.strokeRect(3, 3, 506, 218);
+    poner(g, img, 14, 10, 204);
+    g.fillStyle = '#1d1d1d'; g.textAlign = 'center'; g.font = '700 44px Georgia,serif'; g.fillText('Mi Pequeño', 345, 86); g.fillText('Rincón', 345, 136);
+    g.fillStyle = '#4c5a2c'; g.font = '600 27px system-ui,sans-serif'; g.fillText('Sala de eventos', 345, 184);
+  }), 0, -1);
+  const tiendaMPR = lienzoMPR(512, 384, (g, img) => {
+    g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 512, 384); g.fillStyle = '#4c5a2c'; g.fillRect(0, 0, 512, 82);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 44px Georgia,serif'; g.fillText('Mi Pequeño Rincón', 256, 56);
+    g.fillStyle = '#fff'; g.fillRect(34, 98, 276, 268); g.strokeStyle = '#1d1d1d'; g.lineWidth = 5; g.strokeRect(34, 98, 276, 268);
+    poner(g, img, 76, 104, 256);
+    g.fillStyle = '#3a3f42'; g.fillRect(346, 94, 154, 290); g.fillStyle = '#d8e6ec'; g.fillRect(358, 106, 130, 272); g.fillStyle = '#c9a227'; g.fillRect(372, 236, 14, 40);
+  });
+
   // panadería, con su pérgola blanca
   panel(69, -A - 0.14, 6.9, 8.5, 1.5, mat(lienzo(768, 136, g => {
     g.fillStyle = '#e9dfc4'; g.fillRect(0, 0, 768, 136); g.fillStyle = '#4a3a22'; g.textAlign = 'center';
@@ -112,7 +127,7 @@ function crearCentro({ scene, quad, trozo, meter, edificios }) {
     else for (let i = 0; i < 24; i++) { g.fillStyle = cosas[i % cosas.length]; const x = 34 + (i % 8) * 37, y = 150 + (i / 8 | 0) * 62; if (clase === 'globos') { g.beginPath(); g.ellipse(x, y, 15, 19, 0, 0, 7); g.fill(); g.fillRect(x - 1, y + 18, 2, 26); } else g.fillRect(x - 13, y, 27, 34); g.fillStyle = '#7a6a55'; if (clase !== 'globos') g.fillRect(20, y + 34, 304, 5); }
   }));
   const persiana = escaparate('SE ALQUILA', '#8a8f92', '#ffffff', 'cerrado');
-  const NW = [escaparate('CARNICERÍA ALI BOBA', '#f0d23a', '#8a1f1f', 'carne'), escaparate('PRODUCTOS LATINOS', '#3f7a3a', '#ffffff', 'fruta'), escaparate('MI PEQUEÑA RANCÓN', '#6d8535', '#ffffff', 'globos')];
+  const NW = [escaparate('CARNICERÍA ALI BOBA', '#f0d23a', '#8a1f1f', 'carne'), escaparate('PRODUCTOS LATINOS', '#3f7a3a', '#ffffff', 'fruta'), tiendaMPR];
   const SE = [escaparate('GOANCARLA PIZZAS', '#2f6b4f', '#ffffff', 'pizza'), escaparate('FARRATERÍA · BAZAR', '#f4f4f0', '#1d3a6b', 'hierro')];
   for (let k = 0, u = 8; u + 6 <= L; k++, u += 6.6) {
     const c = u + 3;

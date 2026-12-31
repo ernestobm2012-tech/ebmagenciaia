@@ -11,19 +11,83 @@ const CULTURA = (() => {
     }
     return d;
   };
-  let larga = null, sala = null, torre = null, redonda = null;
+  let larga = null, sala = null, torre = null, redonda = null, super_ = null, amarilla = null;
 
   // los cuatro cuerpos del Catastro se dibujan aquí (siguen chocando como edificios)
   function preparar(edificios) {
     const en = (x, z) => edificios.find(e => dentro(e.r, x, z));
     larga = en(238, 92); sala = en(245, 76); torre = en(246, 89); redonda = en(244.2, 85.5);
     for (const e of [larga, sala, torre, redonda]) if (e) e.tipo = 5;
+    super_ = en(-45, 90); if (super_) { super_.tipo = 5; super_.h = 6; }
     if (larga) larga.h = 6.4; if (sala) sala.h = 7; if (torre) torre.h = 8.4; if (redonda) redonda.h = 8;
   }
 
   const lienzo = (w, h, f) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; f(cv.getContext('2d')); const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t; };
 
-  function crear({ scene, quad, trozo, meter, pieza }) {
+  // el súper de Calle Pero Moro (con el nombre cambiado, como los demás comercios)
+  function supermercado({ scene, quad, trozo, meter, pieza }) {
+    if (!super_) return;
+    const GRIS = 0x46494d, ZOCALO = 0x35373b, ROJO = 0xd5232b, LADRILLO = 0xa9533a, TEJA = 0x6d5a4e;
+    const r = super_.r, H = 6;
+    const tramos = (a, b, f) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); for (let k = 0; k < n; k++) f([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], [a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n]); };
+    const muro = (a, b, y0, y1, color) => tramos(a, b, (p, q) => quad(trozo(p[0], p[1]), [p[0], y0, p[1]], [p[0], y1, p[1]], [q[0], y1, q[1]], [q[0], y0, q[1]], color));
+    r.forEach((p, i) => { const q = r[(i + 1) % r.length]; muro(p, q, 0, H, GRIS); muro(p, q, H, H + 0.15, 0x9a9da0); });
+    for (const f of THREE.ShapeUtils.triangulateShape(r.map(p => new THREE.Vector2(p[0], p[1])), [])) {
+      const [a, b, c] = f.map(i => [r[i][0], H - 0.3, r[i][1]]); quad(trozo(a[0], a[2]), a, b, c, c, 0x6f7275);
+    }
+    const letrero = (texto, fondo, tinta) => lienzo(256, 192, g => { g.fillStyle = fondo; g.fillRect(0, 0, 256, 192); g.fillStyle = tinta; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 120px system-ui,sans-serif'; g.fillText(texto, 128, 104, 220); });
+    const rojo = letrero('Dío', '#d5232b', '#fff'), blanco = letrero('Dío', '#f4f3ef', '#4a4d52');
+    const hacia = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L; let nx = uz, nz = -ux; if (dentro(r, a[0] + ux * L / 2 + nx * 0.3, a[1] + uz * L / 2 + nz * 0.3)) { nx = -nx; nz = -nz; } return { L, ux, uz, nx, nz }; };
+    const colgar = (a, b, d, y, w, h, map, color) => {
+      const v = hacia(a, b), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial(map ? { map, side: THREE.DoubleSide } : { color, side: THREE.DoubleSide }));
+      m.position.set(a[0] + v.ux * d + v.nx * (map ? 0.14 : 0.08), y, a[1] + v.uz * d + v.nz * (map ? 0.14 : 0.08)); m.rotation.y = Math.atan2(v.nx, v.nz); scene.add(m);
+    };
+    // el lado de cada fachada más cercano a un punto
+    const lado = (x, z) => r.map((p, i) => [p, r[(i + 1) % r.length]]).sort((s, t) => Math.hypot((s[0][0] + s[1][0]) / 2 - x, (s[0][1] + s[1][1]) / 2 - z) - Math.hypot((t[0][0] + t[1][0]) / 2 - x, (t[0][1] + t[1][1]) / 2 - z))[0];
+    const almenas = (a, b) => { const v = hacia(a, b); for (const k of [0.12, 0.5, 0.88]) { const d = v.L * k; muro([a[0] + v.ux * (d - 1), a[1] + v.uz * (d - 1)], [a[0] + v.ux * (d + 1), a[1] + v.uz * (d + 1)], H, H + 1.2, GRIS); muro([a[0] + v.ux * (d - 1), a[1] + v.uz * (d - 1)], [a[0] + v.ux * (d + 1), a[1] + v.uz * (d + 1)], H + 1.2, H + 1.35, ROJO); } };
+    // puerta a Calle Pero Moro
+    const [a, b] = lado(-65, 87), v = hacia(a, b);
+    almenas(a, b);
+    colgar(a, b, v.L * 0.28, 5, 1.7, 1.25, rojo); colgar(a, b, v.L * 0.72, 4.6, 1.5, 1.1, rojo);
+    colgar(a, b, v.L * 0.72, 1.3, 2.4, 2.6, null, 0x8fa9b8); colgar(a, b, v.L * 0.72, 2.75, 3, 0.3, null, 0x1d1e20);
+    colgar(a, b, v.L * 0.42, 1.9, 1.8, 2.2, null, 0x2f3438); colgar(a, b, v.L * 0.18, 2.1, 1.3, 2.3, rojo);
+    // el letrero blanco que da a la explanada y el grande que se ve desde Calle Toledo
+    const [c, d] = lado(-56, 83); colgar(c, d, hacia(c, d).L * 0.5, 3.9, 2.4, 1.8, blanco);
+    const [e, f] = lado(-29, 80); almenas(e, f); colgar(e, f, hacia(e, f).L * 0.5, 6.1, 3.2, 2.4, blanco);
+    // explanada: tapia oscura con alambrada junto a la acera
+    const valla = (p, q) => {
+      muro(p, q, 0, 1.9, ZOCALO);
+      const w = hacia(p, q);
+      for (let t = 0; t <= w.L + 0.01; t += w.L / Math.ceil(w.L / 2)) pieza(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 6), 0x9aa0a6, p[0] + w.ux * t, 3, p[1] + w.uz * t);
+      for (let y = 2.2; y <= 4; y += 0.45) muro(p, q, y, y + 0.025, 0x9aa0a6);
+      for (let t = 0.3; t < w.L; t += 0.3) muro([p[0] + w.ux * t, p[1] + w.uz * t], [p[0] + w.ux * (t + 0.025), p[1] + w.uz * (t + 0.025)], 1.9, 4.05, 0x9aa0a6);
+      meter({ r: [p, q], x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), z0: Math.min(p[1], q[1]), z1: Math.max(p[1], q[1]) });
+    };
+    valla([-59.9, 75.2], [a[0] + (a[1] < b[1] ? 0 : b[0] - a[0]), Math.min(a[1], b[1])]);
+    muro([-59.9, 75.2], [-59.4, 75.45], 0, 3, ZOCALO);
+    pieza(new THREE.BoxGeometry(0.8, 1.2, 0.5), 0x6a6d70, -61.1, 0.6, 76.9);
+    pieza(new THREE.CylinderGeometry(0.13, 0.18, 9, 7), 0xb9b4aa, -61.5, 4.5, 77.8);
+    // suelo de cemento de la explanada
+    const suelo = [[-57.2, 68.8], [-45.5, 72.5], [-45, 77], [-51, 86], [-61.7, 80.6], [-60.6, 76]];
+    for (const f of THREE.ShapeUtils.triangulateShape(suelo.map(p => new THREE.Vector2(p[0], p[1])), [])) {
+      const [A, B, C] = f.map(i => suelo[i]);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4 - i; j++) {
+        const en = (u, w) => [A[0] + (B[0] - A[0]) * u / 4 + (C[0] - A[0]) * w / 4, 0.07, A[1] + (B[1] - A[1]) * u / 4 + (C[1] - A[1]) * w / 4];
+        const p = en(i, j), q = en(i + 1, j), t = en(i, j + 1); quad(trozo(p[0], p[2]), p, q, t, t, 0x8b8a85);
+        if (i + j < 3) quad(trozo(p[0], p[2]), q, en(i + 1, j + 1), t, t, 0x8b8a85);
+      }
+    }
+    // el anexo de ladrillo al fondo de la rampa
+    const anexo = [[-54.6, 70.3], [-49.2, 67.5], [-45.8, 74], [-51.2, 76.8]];
+    anexo.forEach((p, i) => { const q = anexo[(i + 1) % 4]; muro(p, q, 0, 4.2, LADRILLO); meter({ r: [p, q], x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), z0: Math.min(p[1], q[1]), z1: Math.max(p[1], q[1]) }); });
+    const cima = [(anexo[0][0] + anexo[2][0]) / 2, 5.5, (anexo[0][1] + anexo[2][1]) / 2];
+    anexo.forEach((p, i) => { const q = anexo[(i + 1) % 4]; quad(trozo(p[0], p[1]), [p[0], 4.2, p[1]], [q[0], 4.2, q[1]], cima, cima, TEJA); });
+    const ventana = pieza(new THREE.BoxGeometry(0.12, 1.1, 1.1), 0x2c3338, -52.95, 2.4, 73.5); ventana.rotation.y = Math.atan2(2.8, -5.4) + Math.PI / 2;
+  }
+
+  function crear(k) {
+    const { scene, quad, trozo, meter, pieza } = k;
+    supermercado(k);
     if (!larga) return;
     const muro = (a, b, y0, y1, color) => quad(trozo(a[0], a[1]), [a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]], [b[0], y0, b[1]], color);
     const tapia = (a, b) => meter({ r: [a, b], x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]) });

@@ -688,10 +688,9 @@ function campanadas() { for (let i = 0; i < 12; i++) { nota(392, 1.4, i * 0.75, 
 
 // ---------- estado ----------
 let modo = 'menu', tiempo = 0, cogidas = 0, enBici = false, camAng = 0, camAlto = 0, fase = 0, tSin = 9, avisoT = 0;
-const inicio = enCalle(6, -55);
-const libre = (a, signo) => { let d = 1; while (d < 60 && !ocupado(inicio[0] + Math.sin(a) * d * signo, inicio[1] + Math.cos(a) * d * signo)) d++; return d; };
-let rumboIni = 0, mejorVista = -1;
-for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16, v = Math.min(libre(a, -1), 10) * 8 + libre(a, 1); if (v > mejorVista) { mejorVista = v; rumboIni = a; } }
+// se empieza en el centro de la plaza, mirando al ayuntamiento y con sitio libre alrededor
+const inicio = [8, -70];
+const rumboIni = Math.atan2(2, -24);
 jugador.position.set(inicio[0], 0, inicio[1]); jugador.rotation.y = camAng = rumboIni;
 const reloj = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 function avisar(t, seg = 2.5) { $('aviso').textContent = t; $('aviso').style.opacity = 1; avisoT = seg; }

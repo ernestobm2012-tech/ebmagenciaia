@@ -220,9 +220,8 @@ const PLAZA = (() => {
       pieza(new THREE.BoxGeometry(L + 0.1, 0.16, 0.8), 0xa8482f, mx, 3.42, mz).rotation.y = giro;
       tapia(a, b);
       for (let d = 1.2; d < L - 0.8; d += 1.9) {
-        const x = a[0] + ux * d + nx * 0.85, z = a[1] + uz * d + nz * 0.85;
+        const x = a[0] + ux * d + nx * 0.45, z = a[1] + uz * d + nz * 0.45; // pegados al muro, sin estorbar
         pieza(new THREE.BoxGeometry(1.15, 0.45, 0.55), 0xeeebe2, x, 0.38, z).rotation.y = giro;
-        redondo(x, z, 0.45);
       }
     }
 

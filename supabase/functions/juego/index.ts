@@ -2,6 +2,7 @@
 //   {a:"visita", r} -> 204
 //   {a:"uvas", t}   -> {id}   (alguien ha cogido las 12 uvas en t segundos)
 //   {a:"nombre", id, n} -> 204 (nombre que escribe quien las ha cogido)
+//   {a:"ranking"}   -> {top:[{id,nombre,segundos}], total}   (público: los 20 más rápidos)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -35,6 +36,11 @@ Deno.serve(async (req) => {
   const device = /ipad|tablet/i.test(ua) ? "tablet" : /mobi|android|iphone/i.test(ua) ? "móvil" : "ordenador";
   const full = async (table: string, max: number) =>
     ((await db.from(table).select("id", { count: "exact", head: true }).eq("day", day).eq("visitor", visitor)).count ?? 0) >= max;
+
+  if (body.a === "ranking") {
+    const { data, count } = await db.from("juego_records").select("id, nombre, segundos", { count: "exact" }).order("segundos").order("created_at").limit(20);
+    return new Response(JSON.stringify({ top: data ?? [], total: count ?? 0 }), { headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  }
 
   if (body.a === "visita") {
     if (await full("juego_visitas", 60)) return ok();

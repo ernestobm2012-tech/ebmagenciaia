@@ -40,6 +40,12 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 .caja button{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:800;margin-top:10px;background:#8a3b22;color:#fff}
 .caja button.sec{background:#eee4d3;color:#1d2a33}
 .caja small{display:block;margin-top:12px;font-size:11px;color:#667}
+.ranking{font-size:14px;margin-top:8px;color:#445}
+.ranking table{width:100%;border-collapse:collapse;text-align:left}
+.ranking td{padding:4px 6px;border-bottom:1px solid #eee4d3}
+.ranking td:first-child{width:34px;text-align:center}
+.ranking td:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.ranking tr.yo{background:#ffe9a8;font-weight:800}
 #grande{display:none}
 #grande canvas{width:min(94vw,86vh);height:min(94vw,86vh);border-radius:16px;background:#d9caa3}
 [hidden]{display:none!important}
@@ -74,23 +80,26 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
   <p>Muévete con la palanca (o las flechas). Arrastra por la pantalla para mirar. Con 🚲 vas en bici.</p>
   <button id="jugar">Buscar las uvas 🍇</button>
   <button class="sec" id="pasear">Solo pasear por el pueblo</button>
+  <button class="sec" id="branking" hidden>🏆 Ranking de las uvas</button>
+  <div id="ranking" class="ranking"></div>
   <small>Calles: © OpenStreetMap y Overture Maps (ODbL). Casas: © D. G. del Catastro. Tejados: ortofoto PNOA © IGN (CC BY 4.0). Cuestas: MDT05 © IGN (CC BY 4.0). Las fachadas son inventadas y los comercios llevan el nombre cambiado (menos Mi Pequeño Rincón). Se cuentan las visitas sin cookies.</small>
 </div></div>
 <div class="velo" id="fin" hidden><div class="caja">
   <h1>¡Feliz 2027! 🎆</h1><p id="resumen"></p>
   <div id="marca" hidden><p id="marcaTexto"></p><input id="nombre" maxlength="24" placeholder="Tu nombre" autocomplete="off" hidden><button id="apuntar" hidden>Apuntarme</button></div>
+  <div id="rankingFin" class="ranking"></div>
   <button id="otra">Jugar otra vez</button><button class="sec" id="seguir">Seguir paseando</button>
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="mapa.js?v=8"></script>
-<script src="relieve.js?v=8"></script>
-<script src="centro.js?v=8"></script>
-<script src="colegio.js?v=8"></script>
-<script src="plaza.js?v=8"></script>
-<script src="monumentos.js?v=8"></script>
-<script src="registro.js?v=8"></script>
-<script src="musica.js?v=8"></script>
-<script src="juego.js?v=8"></script>
+<script src="mapa.js?v=9"></script>
+<script src="relieve.js?v=9"></script>
+<script src="centro.js?v=9"></script>
+<script src="colegio.js?v=9"></script>
+<script src="plaza.js?v=9"></script>
+<script src="monumentos.js?v=9"></script>
+<script src="registro.js?v=9"></script>
+<script src="musica.js?v=9"></script>
+<script src="juego.js?v=9"></script>
 </body>
 </html>

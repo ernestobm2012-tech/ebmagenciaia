@@ -397,6 +397,33 @@ const PLAZA = (() => {
       tapia([x - Math.sin(giro) * 2, z - Math.cos(giro) * 2], [x + Math.sin(giro) * 2, z + Math.cos(giro) * 2]);
     };
     coche(12, 22.6, 1.72, 0x7d2b2b); coche(19, 23.6, 1.72, 0xb9bdc2);
+    // la bajada de la iglesia por Calle Toledo: a la derecha todo son tapias altas
+    const tapiaAlta = (pts, alto, color, pie, teja) => {
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const [a, b] = [pts[i], pts[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3);
+        for (let k = 0; k < n; k++) {
+          const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], q = [a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n];
+          const banda = (y0, y1, c, m) => quad(trozo(p[0], p[1]), [p[0], y0, p[1]], [p[0], y1, p[1]], [q[0], y1, q[1]], [q[0], y0, q[1]], c, m);
+          banda(0, 0.55, pie, 'revoco'); banda(0.55, alto, color, 'revoco'); banda(alto, alto + 0.14, teja);
+        }
+        meter({ r: [a, b], x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]) });
+      }
+    };
+    tapiaAlta([[43, 62.3], [42, 58], [37.9, 40.9], [37.8, 39.7]], 4, 0xc4c0b5, 0x9d998f, 0x8a8478);
+    tapiaAlta([[35.7, 30.6], [33.7, 22.9]], 3.8, 0xc4c0b5, 0x9d998f, 0x8a8478);
+    tapiaAlta([[33.7, 22.9], [33, 20]], 3.1, 0x3d4146, 0x2f3236, 0x2b2b2b); // portón
+    tapiaAlta([[33, 20], [30.8, 10.5], [28.5, -0.3]], 2.8, 0xf1efe8, 0x4c5054, 0xa4563a);
+    // la palmera que asoma por detrás
+    pieza(new THREE.CylinderGeometry(0.22, 0.34, 7, 8), 0x7a6248, 34.5, 3.5, 12);
+    for (let k = 0; k < 9; k++) {
+      const a = k * Math.PI * 2 / 9, hoja = pieza(new THREE.BoxGeometry(3, 0.07, 0.5), k % 2 ? 0x6f8a3c : 0x87a04a, 34.5 + Math.cos(a) * 1.35, 6.8, 12 + Math.sin(a) * 1.35);
+      hoja.rotation.order = 'YXZ'; hoja.rotation.y = -a; hoja.rotation.z = -0.32;
+    }
+    // paso de cebra al final de la bajada
+    for (let k = -2; k <= 2; k++) {
+      const cx = 32.4 + k * 0.98, cz = 27.3 - k * 0.21, ux = 0.21 * 1.4, uz = 0.98 * 1.4, ax = 0.98 * 0.27, az = -0.21 * 0.27;
+      quad(trozo(cx, cz), [cx - ux - ax, 0.1, cz - uz - az], [cx + ux - ax, 0.1, cz + uz - az], [cx + ux + ax, 0.1, cz + uz + az], [cx - ux + ax, 0.1, cz - uz + az], 0xeeeae0);
+    }
   }
 
   return { preparar, crear, sinCalzada, ocupaPlaza };

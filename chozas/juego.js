@@ -143,6 +143,7 @@ for (const e of edificios) e.caras = e.r.map((p, i) => {
 
 PLAZA.preparar(edificios);
 CULTURA.preparar(edificios);
+prepararIglesia(edificios);
 
 // ---------- comercios (con el nombre cambiado) ----------
 const TOLDOS = [0xb8322a, 0x1f6b4f, 0x1f4f86, 0xc98512, 0x6b3b7a, 0x2b2f33];
@@ -517,7 +518,7 @@ function cartel(texto, x, y, z, ancho = 13) {
   sp.scale.set(ancho, ancho * 112 / 512, 1); sp.position.set(x, y, z); scene.add(sp); carteles.push(sp); return sp;
 }
 // el empedrado de la plaza peatonal ya lo pone plaza.js (el otro tapaba al muñeco en la cuesta)
-crearMonumentos(scene, M.a.filter(z => z[0] === 'z').map(z => pts(z[2])).filter(r => !PLAZA.ocupaPlaza(r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length)));
+crearMonumentos(scene, M.a.filter(z => z[0] === 'z').map(z => pts(z[2])).filter(r => !PLAZA.ocupaPlaza(r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length)), meter);
 if (iglesia) cartel('Iglesia de Sta. María Magdalena', 52, 17, 106, 17);
 if (ayunto) cartel('Ayuntamiento', ayunto.cx, 14, ayunto.cz, 11);
 // porterías del campo de fútbol

@@ -1,6 +1,15 @@
 'use strict';
 // Ayuntamiento e iglesia modelados a mano, colocados sobre su planta real.
-function crearMonumentos(scene, plazas) {
+// la nave de ladrillo de enfrente de la iglesia la dibuja este archivo (sigue chocando como edificio)
+let naveLadrillo = false;
+function prepararIglesia(edificios) {
+  for (const [x, z] of [[51, 67], [68, 70]]) for (const e of edificios) {
+    let d = false;
+    for (let i = 0, j = e.r.length - 1; i < e.r.length; j = i++) { const [ax, az] = e.r[i], [bx, bz] = e.r[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) d = !d; }
+    if (d) { e.tipo = 5; e.h = 6.3; naveLadrillo = true; }
+  }
+}
+function crearMonumentos(scene, plazas, meter) {
   let semilla = 7; const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
   function tex(w, h, dibujar, rx, ry) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; dibujar(c.getContext('2d'), w, h);
@@ -88,40 +97,131 @@ function crearMonumentos(scene, plazas) {
   for (const x of [-10, -6, 7, 11]) { caja(2, .1, .5, madera, x, .5, 1.4, ay); caja(2, .5, .08, madera, x, .85, 1.15, ay); caja(.1, .5, .45, hierro, x - .8, .25, 1.4, ay); caja(.1, .5, .45, hierro, x + .8, .25, 1.4, ay); }
   farola(ay, -15, 5, 3); farola(ay, 15, 5, 3);
 
-  // ---------- IGLESIA (coordenadas del pueblo) ----------
+  // ---------- IGLESIA (coordenadas del pueblo), como se ve hoy ----------
   const ig = new THREE.Group();
-  const nave = [[48.1, 114.5], [48.2, 119.9], [74.3, 117.1], [74, 105.1], [72.9, 105.1], [72.5, 101.2], [68.9, 99.2], [68.9, 96.1], [39.4, 96.8], [39.5, 103.6], [41, 114.9]];
-  // muros con el dibujo a escala real (4 m por repetición) y tapa a la altura del alero
-  {
-    const p = [], uv = []; let u = 0;
-    nave.forEach(([ax, az], i) => {
-      const [bx, bz] = nave[(i + 1) % nave.length], L = Math.hypot(bx - ax, bz - az), v = u + L / 4;
-      p.push(ax, 0, az, bx, 0, bz, bx, 9, bz, ax, 0, az, bx, 9, bz, ax, 9, az);
-      uv.push(u, 0, v, 0, v, 2.25, u, 0, v, 2.25, u, 2.25); u = v;
-    });
-    for (const f of THREE.ShapeUtils.triangulateShape(nave.map(([x, z]) => new THREE.Vector2(x, z)), []))
-      for (const i of f) { p.push(nave[i][0], 9, nave[i][1]); uv.push(nave[i][0] / 4, nave[i][1] / 4); }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
-    malla(g, mamposteria, 0, 0, 0, ig);
-  }
-  dosAguas(30, 4, 17, teja(14, 2), 54.5, 9.02, 105.5, tosca, ig);
-  caja(29.5, 1.6, .2, piedra, 54.1, .8, 96.3, ig).rotation.y = .024;
-  arco(ig, 50, 0, 96.2, 3, 4.6, ladrillo, Math.PI); arco(ig, 50, 0, 96.17, 2.3, 4.2, M(0x4a2f1c), Math.PI); caja(1, .9, .1, cristal, 50, 6, 96.3, ig);
+  // paño de ladrillo con cajones de piedra (una repetición = 4 x 4 m)
+  const cajones = M({ map: tex(256, 256, g => {
+    g.fillStyle = '#b57a55'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#c99a75'; for (let y = 0; y < 256; y += 6) g.fillRect(0, y, 256, 1.5);
+    for (let f = 0; f < 4; f++) for (let c = 0; c < 2; c++) {
+      const x = 22 + c * 128 + (f % 2) * 6, y = f * 64 + 6;
+      g.fillStyle = '#d8ccb2'; g.fillRect(x, y, 96, 40);
+      for (let i = 0; i < 38; i++) { g.fillStyle = ['#a99a80', '#efe6d0', '#8f836e', '#c3b296'][rnd() * 4 | 0]; g.beginPath(); g.ellipse(x + 4 + rnd() * 88, y + 4 + rnd() * 32, 2 + rnd() * 4, 1.5 + rnd() * 3, rnd() * 3, 0, 7); g.fill(); }
+    }
+  }), side: THREE.DoubleSide });
+  const sillar = (rx, ry) => M({ map: tex(128, 128, g => {
+    g.fillStyle = '#8f8572'; g.fillRect(0, 0, 128, 128);
+    for (let y = 0, f = 0; y < 128; y += 16, f++) for (let x = -(f % 2) * 11; x < 128; x += 22) { g.fillStyle = ['#b9ad93', '#a89c84', '#c8bda3', '#9d927d'][rnd() * 4 | 0]; g.fillRect(x + 1, y + 1, 20 - rnd() * 3, 14); }
+  }, rx, ry), side: THREE.DoubleSide });
+  const piedraT = sillar(2.2, 4), cal = M({ color: 0xe8e6df, emissive: 0x1e1d1a }), zocalo = M({ color: 0xf1efe9, emissive: 0x222120 }),
+    tejaV = M({ map: tex(64, 64, dibujoTeja, 14, 2), color: 0xa5a684, side: THREE.DoubleSide }), tejaR = M({ map: tex(64, 64, dibujoTeja, 6, 1), side: THREE.DoubleSide }),
+    enfoscado = M({ color: 0xcdb99a, side: THREE.DoubleSide }), cemento = M({ color: 0x8d877c, side: THREE.DoubleSide }),
+    suelo1 = M({ color: 0xa49f92, side: THREE.DoubleSide }), suelo2 = M({ color: 0xa4604c, side: THREE.DoubleSide }), hoja = M(0x55713a), nido = M(0x6b563a);
+
+  // triángulos sueltos (con su dibujo), para muros, suelos y tejados
+  const suelta = (v, uv, m) => {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); malla(g, m, 0, 0, 0, ig);
+  };
+  const pano = (a, b, y0, y1, m, u0) => {
+    const u = u0 || 0, v = u + Math.hypot(b[0] - a[0], b[1] - a[1]) / 4;
+    suelta([a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y0, a[1], b[0], y1, b[1], a[0], y1, a[1]], [u, y0 / 4, v, y0 / 4, v, y1 / 4, u, y0 / 4, v, y1 / 4, u, y1 / 4], m);
+    return v;
+  };
+  const volumen = (pl, h, m, tapa) => {
+    let u = 0; pl.forEach((a, i) => { u = pano(a, pl[(i + 1) % pl.length], 0, h, m, u); });
+    for (const f of THREE.ShapeUtils.triangulateShape(pl.map(p => new THREE.Vector2(p[0], p[1])), []))
+      suelta(f.flatMap(i => [pl[i][0], h, pl[i][1]]), f.flatMap(i => [pl[i][0] / 4, pl[i][1] / 4]), tapa || m);
+  };
+  // la nave, y por detrás las dependencias, más bajas
+  volumen([[74.1, 114], [74, 105.1], [72.9, 105.1], [72.5, 101.2], [68.9, 99.2], [68.9, 96.1], [39.4, 96.8], [39.5, 103.6], [41, 114.9]], 9, cajones);
+  volumen([[48.1, 114.4], [74.2, 113.9], [74.3, 117.1], [48.2, 119.9]], 4.2, enfoscado, tejaR);
+  dosAguas(30, 3.6, 17.6, tejaV, 54.5, 9.02, 105.5, cajones, ig);
+
+  // fachada principal (mira al norte): zócalo blanco, puerta de arco, ventanas y cruces de hierro
+  const fa = new THREE.Group(); fa.position.set(54.15, 0, 96.45); fa.rotation.y = .0237; ig.add(fa);
+  caja(29.5, 1.7, .12, zocalo, 0, .85, -.08, fa); caja(29.8, .3, .35, ladrillo, 0, 8.9, -.1, fa);
+  arco(fa, -4, 0, -.16, 3.5, 4.9, ladrillo, Math.PI); arco(fa, -4, 0, -.19, 2.5, 4.3, M(0x4a2f1c), Math.PI); caja(.06, 4, .04, hierro, -4, 2, -.22, fa);
+  for (const x of [-4, 9.5]) { caja(1.5, 1.8, .1, ladrillo, x, 6.6, -.08, fa); caja(1.1, 1.45, .1, cristal, x, 6.6, -.12, fa); caja(.06, 1.45, .04, hierro, x, 6.6, -.19, fa); caja(1.1, .06, .04, hierro, x, 6.6, -.19, fa); }
+  for (const [x, y, t] of [[2, 4.9, 1], [3.1, 5.1, 1.35], [4.2, 4.9, 1], [10, 5.1, 1], [-9, 5.3, 1], [-12.5, 4.6, 1]]) { caja(.09, t, .06, hierro, x, y, -.12, fa); caja(t * .6, .09, .06, hierro, x, y + t * .18, -.12, fa); }
+  caja(.85, 1, .08, zocalo, -6.6, 2.3, -.12, fa);
+  caja(1.3, 1.4, 1.3, enfoscado, 0, 10.6, 3.6, fa); caja(1.7, .18, 1.7, tejaR, 0, 11.38, 3.6, fa);
+
+  // costado de poniente, junto a la torre: arco cegado, ventanuco y cruces
+  const po = new THREE.Group(); po.position.set(40.2, 0, 109.3); po.rotation.y = Math.atan2(-11.3, 1.5); ig.add(po);
+  malla(new THREE.RingGeometry(1.4, 2, 20, 1, 0, Math.PI), ladrillo, 0, .9, .12, po);
+  caja(.9, 1.1, .1, cristal, -3.6, 6.3, .08, po);
+  for (const x of [-3, 0, 3]) { caja(.09, 1.1, .06, hierro, x, 4.6, .12, po); caja(.65, .09, .06, hierro, x, 4.8, .12, po); }
+
+  // torre: sillería abajo, cuerpo encalado con las campanas, chapitel de pizarra y nido
   const tx = 36, tz = 100;
-  caja(7.2, 13, 7.2, tosca, tx, 6.5, tz, ig); caja(6.8, 5, 6.8, crema, tx, 15.5, tz, ig); caja(7.2, .35, 7.2, remate, tx, 18.1, tz, ig);
-  caja(6.4, 6, 6.4, crema, tx, 21, tz, ig); caja(7.3, .6, 7.3, remate, tx, 24.2, tz, ig);
+  caja(7.2, 13, 7.2, piedraT, tx, 6.5, tz, ig);
+  for (const [y, w] of [[1, 7.6], [6.2, 7.4], [13.1, 7.7]]) caja(w, .35, w, piedra, tx, y, tz, ig);
+  caja(6.6, 5, 6.6, cal, tx, 15.6, tz, ig); caja(6.9, .3, 6.9, piedra, tx, 18.15, tz, ig);
+  caja(6.2, 6, 6.2, cal, tx, 21.2, tz, ig); caja(7, .5, 7, cal, tx, 24.35, tz, ig);
   for (let k = 0; k < 4; k++) {
     const g = new THREE.Group(); g.position.set(tx, 0, tz); g.rotation.y = k * Math.PI / 2; ig.add(g);
-    for (const x of [-1.35, 1.35]) arco(g, x, 19.5, 3.22, 1.1, 3.05, oscuro, 0);
-    for (const x of [-3.05, 0, 3.05]) caja(.3, 5.8, .15, crema, x, 21, 3.22, g);
+    for (const x of [-1.3, 1.3]) { arco(g, x, 19.6, 3.12, 1.1, 2.9, oscuro, 0); cil(.22, .42, .6, hierro, x, 20.5, 3.18, 8, g); }
+    for (const x of [-2.95, 0, 2.95]) caja(.3, 5.8, .14, zocalo, x, 21.1, 3.12, g);
+    for (const x of [-3.1, -1.05, 1.05, 3.1]) caja(.28, 4.8, .14, zocalo, x, 15.6, 3.32, g);
   }
-  cil(1.9, 5, 3, pizarra, tx, 26, tz, 4, ig).rotation.y = Math.PI / 4;
-  caja(2.6, 3, 2.6, crema, tx, 28.8, tz, ig); caja(3, .3, 3, remate, tx, 30.4, tz, ig);
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; arco(ig, tx + 1.31 * Math.sin(a), 28, tz + 1.31 * Math.cos(a), .9, 2, oscuro, a); }
-  cil(0, 2.1, 4, pizarra, tx, 32.5, tz, 8, ig); cil(.06, .06, 2.6, hierro, tx, 35.5, tz, 6, ig); malla(new THREE.SphereGeometry(.4, 10, 8), hierro, tx, 35, tz, ig); caja(1, .1, .1, hierro, tx, 36.3, tz, ig);
-  // cruz de granito y farol delante de la puerta
-  caja(1.4, .8, 1.4, granito, 46, .4, 90, ig); caja(.55, 5, .55, granito, 46, 3.3, 90, ig); caja(2.8, .55, .55, granito, 46, 4.8, 90, ig); farola(ig, 54, 93, 1);
+  const oeste = -Math.PI / 2;
+  arco(ig, tx - 3.63, 0, tz + .3, 1.9, 3.1, M(0x4a2f1c), oeste); caja(.1, 1.3, 1.2, oscuro, tx - 3.63, 4.9, tz, ig); arco(ig, tx, 2.2, tz - 3.63, .9, 1.7, oscuro, Math.PI);
+  cil(1.8, 4.7, 1.8, pizarra, tx, 25.5, tz, 4, ig).rotation.y = Math.PI / 4;
+  caja(2.4, 2.8, 2.4, cal, tx, 27.6, tz, ig); caja(2.9, .25, 2.9, piedra, tx, 29.1, tz, ig);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; arco(ig, tx + 1.21 * Math.sin(a), 26.8, tz + 1.21 * Math.cos(a), .9, 1.9, oscuro, a); }
+  cil(0, 1.8, 3.4, pizarra, tx, 30.9, tz, 8, ig); cil(.05, .05, 2.4, hierro, tx, 33.5, tz, 6, ig); malla(new THREE.SphereGeometry(.34, 10, 8), hierro, tx, 32.9, tz, ig); caja(1.1, .25, .05, hierro, tx, 34.2, tz, ig);
+  cil(1.05, .6, .6, nido, tx + 1.5, 29.7, tz + .6, 9, ig);
+
+  // atrio: suelo, camino de ladrillo hasta la puerta, tapia con verja y entradas
+  const atrio = [[25, 119.2], [36, 85], [39.8, 79], [73.8, 83.4], [76, 95], [73, 100.6], [68.9, 99.2], [68.9, 96.1], [39.4, 96.8], [39.5, 103.6], [41, 114.9], [48.1, 114.4], [48.2, 119.6]];
+  const trocear = (a, b, c, y, m, n) => {
+    const lados = [[a, b, c], [b, c, a], [c, a, b]].map(([p, q, r]) => [Math.hypot(q[0] - p[0], q[1] - p[1]), p, q, r]).sort((s, t) => t[0] - s[0]);
+    const [L, p, q, r] = lados[0];
+    if (L > 4.5 && n < 9) { const med = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; trocear(p, med, r, y, m, n + 1); trocear(med, q, r, y, m, n + 1); return; }
+    suelta([a[0], y, a[1], b[0], y, b[1], c[0], y, c[1]], [a[0] / 4, a[1] / 4, b[0] / 4, b[1] / 4, c[0] / 4, c[1] / 4], m);
+  };
+  for (const f of THREE.ShapeUtils.triangulateShape(atrio.map(p => new THREE.Vector2(p[0], p[1])), [])) trocear(atrio[f[0]], atrio[f[1]], atrio[f[2]], .06, suelo1, 0);
+  for (let z = 82; z < 96; z += 3.5) {
+    const z1 = Math.min(z + 3.5, 96.5);
+    trocear([48.6, z], [51.6, z], [51.6, z1], .09, suelo2, 0); trocear([48.6, z], [51.6, z1], [48.6, z1], .09, suelo2, 0);
+  }
+  const tramo = (a, b) => {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 3), en = d => [a[0] + (b[0] - a[0]) * d / L, a[1] + (b[1] - a[1]) * d / L], giro = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+    const barra = (d, y, w, h, fondo, m) => { const [x, z] = en(d); caja(w, h, fondo, m, x, y, z, ig).rotation.y = giro; };
+    for (let i = 0; i < n; i++) { const d = (i + .5) * L / n; barra(d, .4, L / n, .8, .4, cemento); barra(d, 1.05, L / n, .06, .06, hierro); barra(d, 1.55, L / n, .06, .06, hierro); }
+    for (let d = .2; d < L; d += .34) barra(d, 1.25, .05, .95, .05, hierro);
+    if (meter) meter({ r: [a, b], x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]) });
+  };
+  const pilar = (x, z) => { caja(.65, 2.1, .65, piedra, x, 1.05, z, ig); cil(0, .5, .45, piedra, x, 2.3, z, 4, ig).rotation.y = Math.PI / 4; };
+  const linea = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const nw = atrio[2], ne = atrio[3], g1 = linea(nw, ne, (48.3 - nw[0]) / (ne[0] - nw[0])), g2 = linea(nw, ne, (51.9 - nw[0]) / (ne[0] - nw[0]));
+  const w1 = linea(atrio[0], atrio[1], .66), w2 = linea(atrio[0], atrio[1], .77);
+  tramo([48.2, 119.6], atrio[0]); tramo(atrio[0], w1); tramo(w2, atrio[1]); tramo(atrio[1], nw); tramo(nw, g1); tramo(g2, ne); tramo(ne, atrio[4]); tramo(atrio[4], atrio[5]);
+  for (const [x, z] of [g1, g2, w1, w2]) pilar(x, z);
+  // cruz de granito, bancos, faroles y el árbol
+  caja(1.6, .5, 1.6, granito, 64, .25, 87.5, ig); caja(1.1, .5, 1.1, granito, 64, .7, 87.5, ig); caja(.45, 3.8, .45, granito, 64, 2.8, 87.5, ig); caja(2.2, .45, .45, granito, 64, 3.9, 87.5, ig);
+  for (const [x, z] of [[57, 95.5], [64, 95.3]]) { caja(1.9, .1, .5, madera, x, .5, z, ig); caja(1.9, .45, .08, madera, x, .85, z + .25, ig); caja(.1, .5, .45, hierro, x - .75, .25, z, ig); caja(.1, .5, .45, hierro, x + .75, .25, z, ig); }
+  farola(ig, 46, 92, 1); farola(ig, 58, 89, 1); farola(ig, 72, 92, 1);
+  cil(.18, .25, 2.2, madera, 70.5, 1.1, 87, 7, ig); for (const [x, y, z, r] of [[70.5, 3.2, 87, 1.7], [69.4, 2.8, 87.6, 1.1], [71.5, 3, 86.4, 1.1]]) malla(new THREE.SphereGeometry(r, 9, 7), hoja, x, y, z, ig);
+
+  // enfrente, al otro lado de la calle: la nave larga de ladrillo con sus ventanitas y el portón
+  if (naveLadrillo) {
+    const ladr = (claro) => M({ map: tex(256, 256, g => {
+      g.fillStyle = claro ? '#e3d3c4' : '#9c4f37'; g.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 8) for (let x = (y / 8 % 2) * 8; x < 256; x += 17) { g.fillStyle = (claro ? ['#c98b70', '#d9b7a3', '#e8ddd2', '#b9735a', '#efe7de'] : ['#a9573c', '#b4644a', '#8f4631', '#a05b44'])[rnd() * (claro ? 5 : 4) | 0]; g.fillRect(x, y, 15, 6); }
+    }), side: THREE.DoubleSide });
+    const rojo = ladr(false), claro = ladr(true), a = [43, 62], b = [77.7, 67], c = [74.1, 74.6], d = [44.9, 70.2], o = linea(a, d, .5), e = linea(b, c, .5), h = 6.3, H = 8.6;
+    pano(a, b, 0, h, claro); pano(d, c, 0, h, claro); pano(a, d, 0, h, rojo); pano(b, c, 0, h, rojo);
+    for (const [p, q, m] of [[a, d, o], [b, c, e]]) suelta([p[0], h, p[1], q[0], h, q[1], m[0], H, m[1]], [0, 0, 2, 0, 1, .6], rojo);
+    for (const [p, q] of [[a, b], [d, c]]) suelta([p[0], h, p[1], q[0], h, q[1], e[0], H, e[1], p[0], h, p[1], e[0], H, e[1], o[0], H, o[1]], [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], tejaR);
+    const sur = new THREE.Group(); sur.position.set(d[0], 0, d[1]); sur.rotation.y = -Math.atan2(c[1] - d[1], c[0] - d[0]); ig.add(sur);
+    const L = Math.hypot(c[0] - d[0], c[1] - d[1]);
+    caja(L, 1.2, .1, cemento, L / 2, .6, .06, sur);
+    for (let x = 1.6; x < L - .8; x += 2.2) { caja(1.1, 1.2, .08, ladrillo, x, 4.6, .05, sur); caja(.8, .9, .1, oscuro, x, 4.55, .07, sur); caja(1, .7, .08, ladrillo, x, 2.3, .05, sur); caja(.8, .5, .1, oscuro, x, 2.27, .07, sur); }
+    const pt = new THREE.Group(); pt.position.set(o[0], 0, o[1]); pt.rotation.y = Math.atan2(-(d[1] - a[1]), d[0] - a[0]) + Math.PI; ig.add(pt);
+    const fuera = Math.sin(pt.rotation.y) < 0 ? 1 : -1;
+    caja(3.4, 3.4, .1, M(0x5a3222), 0, 1.7, .07 * fuera, pt); caja(.08, 3.4, .04, hierro, 0, 1.7, .14 * fuera, pt); caja(1, 1.2, .1, oscuro, 0, 5, .07 * fuera, pt);
+  }
 
   // ---------- una sola malla por material, para que vaya fluido ----------
   const porMaterial = new Map();

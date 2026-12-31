@@ -30,14 +30,38 @@ function trozo(x, z) {
 const col = new THREE.Color();
 // metros que ocupa cada repetición del dibujo
 const ESCALA = { liso: 4, revoco: 3, ladrillo: 1.6, piedra: 2.4, teja: 2, asfalto: 5, acera: 2, tierra: 9, cristal: 4, cristalLuz: 4 };
-function tri(t, a, b, c, color, mat = 'liso') {
+const corta = (poli, eje, v, menor) => {
+  const sale = [];
+  for (let i = 0; i < poli.length; i++) {
+    const p = poli[i], q = poli[(i + 1) % poli.length], dp = menor ? v - p[eje] : p[eje] - v, dq = menor ? v - q[eje] : q[eje] - v;
+    if (dp >= 0) sale.push(p);
+    if (dp * dq < 0) { const k = dp / (dp - dq); sale.push([p[0] + (q[0] - p[0]) * k, p[1], p[2] + (q[2] - p[2]) * k]); }
+  }
+  return sale;
+};
+function alSuelo(t, poli, color, mat) {
+  const X0 = -1022.21, Z0 = -1154.45, P = mat === 'asfalto' || mat === 'acera' ? 2.5 : 5, rango = (eje, o) => { const v = poli.map(p => p[eje]); return [Math.floor((Math.min(...v) - o) / P), Math.floor((Math.max(...v) - o) / P)]; };
+  const [i0, i1] = rango(0, X0), [j0, j1] = rango(2, Z0);
+  for (let i = i0; i <= i1; i++) {
+    const tira = corta(corta(poli, 0, X0 + i * P, false), 0, X0 + (i + 1) * P, true);
+    if (tira.length < 3) continue;
+    for (let j = j0; j <= j1; j++) {
+      const q = corta(corta(tira, 2, Z0 + j * P, false), 2, Z0 + (j + 1) * P, true);
+      for (let k = 1; k + 1 < q.length; k++) tri(t, q[0], q[k], q[k + 1], color, mat, 0);
+    }
+  }
+}
+// "fino": lado máximo de los triángulos. El suelo se trocea más para que calzada, acera y campo sigan igual la cuesta y no se atraviesen
+function tri(t, a, b, c, color, mat = 'liso', fino = 11) {
   const lado = (p, q) => Math.hypot(q[0] - p[0], q[2] - p[2]);
   const l1 = lado(a, b), l2 = lado(b, c), l3 = lado(c, a), l = Math.max(l1, l2, l3);
-  if (l > 11) {
+  // lo que va tumbado a ras de suelo se corta por la cuadrícula del terreno (cada 5 m, y las calles cada 2,5): así todo sube y baja igual
+  if (fino > 0 && a[1] === b[1] && b[1] === c[1] && a[1] > 0 && a[1] < 0.2) { alSuelo(t, [a, b, c], color, mat); return; }
+  if (fino > 0 && l > fino) {
     const med = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
-    if (l === l1) { const m = med(a, b); tri(t, a, m, c, color, mat); tri(t, m, b, c, color, mat); }
-    else if (l === l2) { const m = med(b, c); tri(t, a, b, m, color, mat); tri(t, a, m, c, color, mat); }
-    else { const m = med(c, a); tri(t, a, b, m, color, mat); tri(t, m, b, c, color, mat); }
+    if (l === l1) { const m = med(a, b); tri(t, a, m, c, color, mat, fino); tri(t, m, b, c, color, mat, fino); }
+    else if (l === l2) { const m = med(b, c); tri(t, a, b, m, color, mat, fino); tri(t, a, m, c, color, mat, fino); }
+    else { const m = med(c, a); tri(t, a, b, m, color, mat, fino); tri(t, m, b, c, color, mat, fino); }
     return;
   }
   col.set(color);
@@ -143,6 +167,7 @@ for (const e of edificios) e.caras = e.r.map((p, i) => {
 
 PLAZA.preparar(edificios);
 CULTURA.preparar(edificios);
+PISTAS.preparar(edificios);
 prepararIglesia(edificios);
 
 // ---------- comercios (con el nombre cambiado) ----------
@@ -305,6 +330,7 @@ tiendas.push({ nombre: 'C.C. La Pocheca', x: centro.entrada[0], z: centro.entrad
 
 PLAZA.crear({ scene, quad, trozo, meter, pieza });
 CULTURA.crear({ scene, quad, trozo, meter, pieza });
+PISTAS.crear({ scene, quad, trozo, meter, pieza });
 for (const [nombre, x, z] of [['Bar Pilata', 29, -40], ['Coja Rurel', 20, -47], ['Formacia', 20, -31]]) tiendas.push({ nombre, x, z, ox: 0, oz: 1 });
 
 // ---------- suelo, calles y zonas ----------
@@ -314,16 +340,30 @@ const granoSuelo = document.createElement('canvas'); granoSuelo.width = granoSue
   for (let i = 0; i < 2600; i++) { g.fillStyle = tonos[rnd() * tonos.length | 0]; g.fillRect(rnd() * 256, rnd() * 256, 2 + rnd() * 5, 2 + rnd() * 5); } }
 const texSuelo = new THREE.CanvasTexture(granoSuelo); texSuelo.wrapS = texSuelo.wrapT = THREE.RepeatWrapping; texSuelo.repeat.set(300, 260);
 const geoSuelo = new THREE.PlaneGeometry(4200, 3600, 350, 300); geoSuelo.rotateX(-Math.PI / 2); geoSuelo.translate(0, -0.22, 0);
+// el campo va en cuadros de 12 m: donde en medio el terreno queda más hondo, se baja para que no tape las calles
+{
+  const p = geoSuelo.attributes.position, idx = geoSuelo.index, baja = new Float32Array(p.count);
+  for (let i = 0; i < idx.count; i += 3) {
+    const v = [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)], x = v.map(k => p.getX(k)), z = v.map(k => p.getZ(k)), h = x.map((q, k) => RELIEVE(q, z[k]));
+    let sobra = 0;
+    for (let a = 0; a <= 4; a++) for (let b = 0; a + b <= 4; b++) {
+      const u = a / 4, w = b / 4, r = 1 - u - w;
+      sobra = Math.max(sobra, h[0] * r + h[1] * u + h[2] * w - RELIEVE(x[0] * r + x[1] * u + x[2] * w, z[0] * r + z[1] * u + z[2] * w));
+    }
+    for (const k of v) if (sobra > baja[k]) baja[k] = sobra;
+  }
+  for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) - baja[k]);
+}
 const suelo = new THREE.Mesh(geoSuelo, new THREE.MeshLambertMaterial({ map: texSuelo }));
 suelo.receiveShadow = true;
 scene.add(suelo);
 const COLZONA = { p: 0x86b05a, d: 0xc56b47, z: 0xd8d0c0, c: 0xbfa66c, h: 0x9fae5e, y: 0xe2b873 };
 M.a.forEach(([k, , plano], n) => {
   const lista = pts(plano).map(p => new THREE.Vector2(p[0], p[1]));
-  const y = (k === 'c' || k === 'h') ? -0.03 : 0.01 + n * 0.0004;
+  const bajo = k === 'c' || k === 'h', y = bajo ? -0.03 : 0.004 + (n % 17) * 0.0004;
   for (const f of THREE.ShapeUtils.triangulateShape(lista, [])) {
     const t = trozo(lista[f[0]].x, lista[f[0]].y);
-    tri(t, ...f.map(i => [lista[i].x, y, lista[i].y]), COLZONA[k], k === 'z' ? 'acera' : 'tierra');
+    tri(t, ...f.map(i => [lista[i].x, y, lista[i].y]), COLZONA[k], k === 'z' ? 'acera' : 'tierra', 11);
   }
 });
 calles.forEach((c, n) => {
@@ -335,7 +375,7 @@ calles.forEach((c, n) => {
     const firme = c.ancho < 4 ? 'tierra' : 'asfalto';
     quad(t, [ax + nx, y, az + nz], [bx + nx, y, bz + nz], [bx - nx, y, bz - nz], [ax - nx, y, az - nz], color, firme);
     if (c.ancho >= 4) {
-      const f = (w + 1.3) / w, ya = 0.012 + (n % 5) * 0.001;
+      const f = (w + 1.3) / w, ya = 0.006 + (n % 5) * 0.001;
       quad(t, [ax + nx * f, ya, az + nz * f], [bx + nx * f, ya, bz + nz * f], [bx - nx * f, ya, bz - nz * f], [ax - nx * f, ya, az - nz * f], 0xd9cfc0, 'acera');
     }
     for (const [px, pz] of [[ax, az], [bx, bz]])
@@ -1004,7 +1044,7 @@ function cuadro(ahora) {
     for (let i = 0; i < N; i += 3) {
       for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(a, idx ? idx.getX(i + k) : i + k).applyMatrix4(o.matrixWorld);
       tr.set(v[0], v[1], v[2]);
-      if (tr.getArea() < 1.5) continue;
+      if (tr.getArea() < 0.05) continue;
       tr.getNormal(n); if (Math.abs(n.y) < 0.85) continue;
       if (Math.min(...v.map(q => q.y - RELIEVE(q.x, q.z))) > 1.8) continue; // tejados y porches, no
       const t = [v[0].x, v[0].y, v[0].z, v[1].x, v[1].y, v[1].z, v[2].x, v[2].y, v[2].z];

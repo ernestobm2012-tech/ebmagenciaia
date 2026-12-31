@@ -63,8 +63,8 @@ const CULTURA = (() => {
       for (let t = 0.3; t < w.L; t += 0.3) muro([p[0] + w.ux * t, p[1] + w.uz * t], [p[0] + w.ux * (t + 0.025), p[1] + w.uz * (t + 0.025)], 1.9, 4.05, 0x9aa0a6);
       meter({ r: [p, q], x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), z0: Math.min(p[1], q[1]), z1: Math.max(p[1], q[1]) });
     };
-    valla([-59.9, 75.2], [a[0] + (a[1] < b[1] ? 0 : b[0] - a[0]), Math.min(a[1], b[1])]);
-    muro([-59.9, 75.2], [-59.4, 75.45], 0, 3, ZOCALO);
+    valla([-58.6, 72.8], [a[0] + (a[1] < b[1] ? 0 : b[0] - a[0]), Math.min(a[1], b[1])]);
+    muro([-58.6, 72.8], [-58.1, 73.05], 0, 3, ZOCALO);
     pieza(new THREE.BoxGeometry(0.8, 1.2, 0.5), 0x6a6d70, -61.1, 0.6, 76.9);
     pieza(new THREE.CylinderGeometry(0.13, 0.18, 9, 7), 0xb9b4aa, -61.5, 4.5, 77.8);
     // suelo de cemento de la explanada

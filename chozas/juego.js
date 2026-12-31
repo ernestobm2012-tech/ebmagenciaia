@@ -539,7 +539,7 @@ function enCalle(x, z) {
 }
 const SITIOS = [
   ['Plaza de la Constitución', 6, -76], ['Ayuntamiento', 12, -94], ['La iglesia', 55, 106],
-  ['Centro de salud', -34, 235], ['Biblioteca', 253, 87], ['Mi Pequeño Rincón', -199, 195],
+  ['Centro de salud', -392, 490], ['Biblioteca', 253, 87], ['Mi Pequeño Rincón', -199, 195],
   ['Parque de las Espigas', -232, -533], ['Las pistas', -359, 84], ['Parque infantil del oeste', -571, 74],
   ['Parque infantil del sur', -254, 279], ['Campo de fútbol', 662, 299], ['Calle Mayor', 0, 0]
 ];

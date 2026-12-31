@@ -12,7 +12,9 @@ const PLAZA = (() => {
     return d;
   };
   const sinCalzada = (x, z) => dentro(PEATONAL, x, z) || Math.hypot(x - 13, z - 12) < 27;
-  const ocupaPlaza = (x, z) => dentro(PEATONAL, x, z) || dentro(PALACIOS, x, z);
+  const SALUD = [[-389, 494], [-374, 477], [-342, 513], [-359, 529]]; // la parcela del centro de salud (Grecia con Austria)
+  let salud = null;
+  const ocupaPlaza = (x, z) => dentro(PEATONAL, x, z) || dentro(PALACIOS, x, z) || dentro(SALUD, x, z);
 
   // fachadas pintadas a mano: [punto junto a la fachada, dibujo, alto de más por encima del tejado]
   const FACHADAS = [
@@ -22,6 +24,8 @@ const PLAZA = (() => {
   let elegidas = [];
   function preparar(edificios) {
     elegidas = [];
+    salud = edificios.find(e => dentro(e.r, -364, 505)) || null;
+    if (salud) { salud.tipo = 5; salud.h = 3.8; } // se dibuja aparte
     for (const [[x, z], tipo, extra] of FACHADAS) {
       let mejor = null, m = 7;
       for (const e of edificios) {
@@ -127,6 +131,71 @@ const PLAZA = (() => {
     return new THREE.CanvasTexture(cv);
   }
 
+  // ---------- el centro de salud: cubo de placas blancas, naves oscuras y verja ----------
+  function centroSalud({ scene, quad, trozo, pieza, redondo, tapia }) {
+    if (!salud) return;
+    const r = salud.r, t = trozo(salud.cx, salud.cz), h = salud.h;
+    r.forEach((p, i) => {
+      const q = r[(i + 1) % r.length];
+      quad(t, [p[0], 0, p[1]], [p[0], h, p[1]], [q[0], h, q[1]], [q[0], 0, q[1]], 0x6a5d52);
+      quad(t, [p[0], h - 0.3, p[1]], [p[0], h + 0.1, p[1]], [q[0], h + 0.1, q[1]], [q[0], h - 0.3, q[1]], 0x3f3833);
+    });
+    const v = r.map(p => new THREE.Vector2(p[0], p[1]));
+    for (const f of THREE.ShapeUtils.triangulateShape(v, [])) {
+      const [a, b, c] = f.map(i => [r[i][0], h, r[i][1]]); quad(t, a, b, c, c, 0x55524e);
+    }
+    const eje = Math.atan2(0.65, 0.76);
+    // el cubo blanco de la entrada, con la S
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+    g.fillStyle = '#e9e8e3'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#bcbbb5'; g.lineWidth = 2;
+    for (let k = 0; k <= 8; k++) { g.beginPath(); g.moveTo(k * 32, 0); g.lineTo(k * 32, 256); g.moveTo(0, k * 43); g.lineTo(256, k * 43); g.stroke(); }
+    g.fillStyle = '#25262a'; g.font = '900 56px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('S', 204, 80);
+    const cubo = new THREE.Mesh(new THREE.BoxGeometry(8, 5.6, 8), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv) }));
+    cubo.position.set(-378.5, 2.8, 490.5); cubo.rotation.y = eje; scene.add(cubo);
+    const alero = pieza(new THREE.BoxGeometry(9, 1.1, 12), 0xa63f2c, -350, 4.4, 514); alero.rotation.y = eje; // el tejado rojo del fondo
+    // verja de barrotes con zócalo, abierta por la entrada
+    const barra = (a, b, y0, y1, color) => quad(trozo(a[0], a[1]), [a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]], [b[0], y0, b[1]], color);
+    SALUD.forEach((a, i) => {
+      const b = SALUD[(i + 1) % SALUD.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+      const en = d => [a[0] + ux * d, a[1] + uz * d];
+      for (const [d0, d1] of i === 0 ? [[0, L / 2 - 2.5], [L / 2 + 2.5, L]] : [[0, L]]) {
+        for (let d = d0; d < d1 - 0.1; d += 2) {
+          const fin = Math.min(d1, d + 2);
+          barra(en(d), en(fin), 0, 0.45, 0xbdbbb4); barra(en(d), en(fin), 2.0, 2.08, 0x9a9da0);
+          barra(en(d), en(d + 0.1), 0, 2.3, 0x85888c);
+        }
+        for (let d = d0; d < d1; d += 0.28) barra(en(d), en(d + 0.05), 0.45, 2.2, 0x9a9da0);
+        tapia(en(d0), en(d1));
+      }
+    });
+    // paso de cebra, badén, bancos con papelera, árboles de invierno y coches
+    const raya = (cx, cz, ux, uz, largo, ancho, color, y = 0.11) => {
+      const nx = -uz * ancho / 2, nz = ux * ancho / 2, ax = cx - ux * largo / 2, az = cz - uz * largo / 2, bx = cx + ux * largo / 2, bz = cz + uz * largo / 2;
+      quad(trozo(cx, cz), [ax + nx, y, az + nz], [bx + nx, y, bz + nz], [bx - nx, y, bz - nz], [ax - nx, y, az - nz], color);
+    };
+    for (const [x, z, ux, uz] of [[-384.2, 483.3, 0.65, -0.76], [-386.5, 504.4, 0.67, 0.74]])
+      for (let k = -2.2; k <= 2.3; k += 0.9) raya(x - uz * k, z + ux * k, ux, uz, 2.8, 0.5, 0xecece6);
+    for (let k = -4; k <= 4; k++) raya(-379 - 0.74 * k * 0.6, 512.8 + 0.67 * k * 0.6, -0.74, 0.67, 0.56, 0.7, k % 2 ? 0xe0b52a : 0x22211f, 0.13);
+    for (const [x, z] of [[-399, 492], [-392, 484]]) {
+      const banco = pieza(new THREE.BoxGeometry(1.8, 0.45, 0.5), 0xc9c6bd, x, 0.35, z); banco.rotation.y = Math.atan2(0.76, 0.65); redondo(x, z, 0.6);
+      pieza(new THREE.CylinderGeometry(0.22, 0.2, 0.7, 7), 0x2f3236, x + 1.4, 0.6, z - 1.2);
+    }
+    for (const [x, z] of [[-403, 494], [-396, 486], [-389, 478], [-382, 470], [-372, 474]]) {
+      pieza(new THREE.CylinderGeometry(0.1, 0.17, 3, 6), 0x6b5a48, x, 1.5, z); redondo(x, z, 0.2);
+      for (let k = 0; k < 5; k++) {
+        const rama = pieza(new THREE.CylinderGeometry(0.02, 0.07, 1.8, 4), 0x6b5a48, x + Math.sin(k * 1.26) * 0.45, 3.5 + (k % 2) * 0.35, z + Math.cos(k * 1.26) * 0.45);
+        rama.rotation.set(Math.cos(k * 1.26) * 0.6, 0, -Math.sin(k * 1.26) * 0.6);
+      }
+    }
+    for (const [d, color] of [[24, 0x2c4a78], [30, 0xb9bdc2], [36, 0x55585e]]) {
+      const x = -394.6 + 0.67 * d + 1.6, z = 495.5 + 0.74 * d - 1.45, giro = Math.atan2(0.67, 0.74);
+      const c = new THREE.Group(); c.position.set(x, 0, z); c.rotation.y = giro; scene.add(c);
+      pieza(new THREE.BoxGeometry(1.75, 0.6, 4), color, 0, 0.66, 0, c); pieza(new THREE.BoxGeometry(1.62, 0.55, 2.1), 0x33414d, 0, 1.2, -0.25, c);
+      for (const sx of [-0.82, 0.82]) for (const sz of [-1.3, 1.3]) pieza(new THREE.BoxGeometry(0.22, 0.62, 0.62), 0x15161a, sx, 0.33, sz, c);
+      tapia([x - Math.sin(giro) * 2, z - Math.cos(giro) * 2], [x + Math.sin(giro) * 2, z + Math.cos(giro) * 2]);
+    }
+  }
+
   function crear({ scene, quad, trozo, meter, pieza }) {
     const tapia = (a, b) => meter({ r: [a, b], x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]) });
     const redondo = (x, z, r) => meter({ r: [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]], x0: x - r, x1: x + r, z0: z - r, z1: z + r });
@@ -137,6 +206,8 @@ const PLAZA = (() => {
       m.position.set(c.p[0] + c.ux * L / 2 + c.ox * 0.09, (h + extra) / 2, c.p[1] + c.uz * L / 2 + c.oz * 0.09);
       m.rotation.y = Math.atan2(c.ox, c.oz); scene.add(m);
     }
+
+    centroSalud({ scene, quad, trozo, meter, pieza, redondo, tapia });
 
     // ---------- suelo ----------
     const suelo = (lista, y, color, mat) => {

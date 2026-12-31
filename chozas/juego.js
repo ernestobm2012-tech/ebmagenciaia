@@ -689,6 +689,69 @@ pieza(new THREE.BoxGeometry(0.08, 0.6, 0.08), 0xc8102e, 0, 0.75, 0.55, bici);
 pieza(new THREE.BoxGeometry(0.7, 0.07, 0.07), 0x222222, 0, 1.08, 0.55, bici);
 pieza(new THREE.BoxGeometry(0.22, 0.08, 0.34), 0x222222, 0, 0.95, -0.3, bici);
 
+// el descapotable: solo anda por la carretera y el conductor va con la cabeza fuera
+const coche = new THREE.Group(); coche.visible = false; jugador.add(coche);
+const ruedasCoche = [];
+{
+  const caja = (w, h, d, color, x, y, z) => pieza(new THREE.BoxGeometry(w, h, d), color, x, y, z, coche);
+  const ROJO = 0xd1122a, OSCURO = 0x1b1b1f, CUERO = 0x7a5236;
+  caja(1.72, 0.16, 3.5, OSCURO, 0, 0.36, 0);                                   // bajos
+  caja(1.76, 0.4, 1.15, ROJO, 0, 0.64, 1.2); caja(1.6, 0.1, 0.9, ROJO, 0, 0.89, 1.2);  // morro
+  caja(1.76, 0.5, 0.72, ROJO, 0, 0.69, -1.4);                                  // maletero
+  for (const x of [-0.8, 0.8]) { caja(0.16, 0.46, 1.68, ROJO, x, 0.67, -0.21); caja(0.18, 0.05, 1.68, 0xf0f0f0, x, 0.92, -0.21); }
+  caja(1.46, 0.24, 0.2, OSCURO, 0, 0.82, 0.52);                                // salpicadero
+  for (const x of [-0.38, 0.38]) { caja(0.56, 0.14, 0.55, CUERO, x, 0.5, -0.5); caja(0.56, 0.55, 0.14, CUERO, x, 0.8, -0.85); }
+  for (const x of [-0.76, 0.76]) caja(0.06, 0.36, 0.06, 0xc9ced4, x, 1.1, 0.62);   // parabrisas bajito
+  caja(1.58, 0.06, 0.06, 0xc9ced4, 0, 1.29, 0.62);
+  pieza(new THREE.TorusGeometry(0.19, 0.03, 6, 18), OSCURO, 0.38, 1.0, 0.33, coche).rotation.x = -0.45;
+  for (const x of [-0.62, 0.62]) { caja(0.3, 0.16, 0.05, 0xfff3c4, x, 0.68, 1.79); caja(0.3, 0.12, 0.05, 0xff5533, x, 0.76, -1.78); }
+  caja(0.62, 0.17, 0.04, 0xffffff, 0, 0.62, -1.78);                             // matrícula
+  for (const x of [-0.86, 0.86]) for (const z of [-1.15, 1.2]) {
+    const g = new THREE.Group(); g.position.set(x, 0.38, z); coche.add(g);
+    pieza(new THREE.CylinderGeometry(0.38, 0.38, 0.26, 18), 0x17171a, 0, 0, 0, g).rotation.z = Math.PI / 2;
+    pieza(new THREE.BoxGeometry(0.28, 0.4, 0.09), 0xc9ced4, 0, 0, 0, g);
+    pieza(new THREE.BoxGeometry(0.28, 0.09, 0.4), 0xc9ced4, 0, 0, 0, g);
+    ruedasCoche.push(g);
+  }
+}
+let enCoche = false, avisoCoche = 0;
+const MARGEN = -0.7;   // metros hacia dentro desde el borde del asfalto
+const calzada = (x, z) => cercaCalle(x, z, MARGEN) && !PLAZA.sinCalzada(x, z);
+// el punto de asfalto más cercano (o nada, si queda lejos o es peatonal)
+function arrimar(x, z, max) {
+  let m = max, r = null;
+  for (const [ax, az, bx, bz, ancho] of tramos.get(Math.floor(x / REJ) + ',' + Math.floor(z / REJ)) || []) {
+    const dx = bx - ax, dz = bz - az, s_ = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    const cx = ax + dx * s_, cz = az + dz * s_, d = Math.hypot(x - cx, z - cz), tope = Math.max(0.3, ancho / 2 + MARGEN - 0.05), fuera = d - tope;
+    if (fuera >= m) continue;
+    const k = d > tope ? tope / d : 1, px = cx + (x - cx) * k, pz = cz + (z - cz) * k;
+    if (!PLAZA.sinCalzada(px, pz)) { m = fuera; r = [px, pz]; }
+  }
+  return r;
+}
+function sentar(si) {
+  yo.position.set(si ? 0.38 : 0, si ? -0.3 : 0, si ? -0.45 : 0);
+  if (!si) yo.partes.forEach(q => { q.rotation.x = 0; });
+}
+function subirCoche() {
+  const p = jugador.position, q = calzada(p.x, p.z) ? [p.x, p.z] : arrimar(p.x, p.z, 7);
+  if (!q) return avisar('El coche solo va por la carretera. Acércate a una calle.', 3);
+  if (enBici) cambiarBici();
+  p.x = q[0]; p.z = q[1];
+  jugador.add(coche); coche.position.set(0, 0, 0); coche.rotation.set(0, 0, 0); coche.visible = true;
+  enCoche = true; sentar(true); $('bcoche').classList.add('on');
+  avisar('🚗 Al volante. Solo por la carretera: para salirte, bájate.', 3);
+}
+function bajarCoche() {
+  enCoche = false; sentar(false); $('bcoche').classList.remove('on');
+  // el coche se queda aparcado y tú sales por la puerta del conductor
+  coche.position.copy(jugador.position); coche.rotation.set(jugador.rotation.x, jugador.rotation.y, 0, 'YXZ'); scene.add(coche);
+  jugador.rotation.x = 0;
+  const a = jugador.rotation.y;
+  jugador.position.x += Math.cos(a) * 1.7; jugador.position.z -= Math.sin(a) * 1.7;
+  chocar(jugador.position, 0.55);
+}
+
 // vecinos que pasean por las calles
 const paseables = calles.filter(c => c.ancho >= 4 && c.p.some(p => Math.hypot(p[0], p[1]) < 420));
 const ROPA = [0xc8102e, 0x1f5fa8, 0x2f8f5b, 0xe0a100, 0x7a4fa3, 0x333f48, 0xd96c9a];
@@ -744,6 +807,8 @@ function empezar(m) {
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   modo = m; tiempo = 0; cogidas = 0; tSin = 9;
   uvas.forEach(u => { u.cogida = false; u.m.visible = m === 'juego'; });
+  if (enCoche) bajarCoche();
+  coche.visible = false;
   jugador.position.set(inicio[0], 0, inicio[1]); jugador.rotation.y = camAng = rumboIni;
   $('menu').hidden = true; $('fin').hidden = true; marcador();
   if (m === 'juego') avisar('Sigue los rayos de luz. El mapa 🗺️ te dice dónde están.', 4);
@@ -752,7 +817,8 @@ $('jugar').onclick = () => empezar('juego');
 $('pasear').onclick = () => empezar('paseo');
 $('otra').onclick = () => empezar('juego');
 $('seguir').onclick = () => { modo = 'paseo'; $('fin').hidden = true; marcador(); };
-function cambiarBici() { enBici = !enBici; bici.visible = enBici; yo.position.y = enBici ? 0.22 : 0; $('bbici').classList.toggle('on', enBici); }
+$('bcoche').onclick = () => { if (enCoche) bajarCoche(); else subirCoche(); };
+function cambiarBici() { if (enCoche) bajarCoche(); enBici = !enBici; bici.visible = enBici; yo.position.y = enBici ? 0.22 : 0; $('bbici').classList.toggle('on', enBici); }
 $('bbici').onclick = cambiarBici;
 function ganar() {
   marcador(); modo = 'fin'; let mejor = 0;
@@ -951,20 +1017,30 @@ function cuadro(ahora) {
   let fuerza = Math.min(1, Math.hypot(ix, iy)); if (!jugando || fuerza < 0.12) fuerza = 0;
   if (fuerza) {
     const rumbo = camAng + Math.atan2(-ix, -iy);
-    const vel = (aerea ? 28 : enBici ? 15 : 6.5) * fuerza, pasos = Math.ceil(vel * dt / 0.3);
+    const vel = (aerea ? 28 : enCoche ? 22 : enBici ? 15 : 6.5) * fuerza, pasos = Math.ceil(vel * dt / 0.3);
     for (let i = 0; i < pasos; i++) {
-      jugador.position.x += Math.sin(rumbo) * vel * dt / pasos; jugador.position.z += Math.cos(rumbo) * vel * dt / pasos;
-      chocar(jugador.position, 0.55);
+      const p = jugador.position, ax = p.x, az = p.z;
+      p.x += Math.sin(rumbo) * vel * dt / pasos; p.z += Math.cos(rumbo) * vel * dt / pasos;
+      if (!enCoche) { chocar(p, 0.55); continue; }
+      chocar(p, 0.5);
+      if (calzada(p.x, p.z)) continue;
+      const q = arrimar(p.x, p.z, 2);
+      if (q) { p.x = q[0]; p.z = q[1]; } else { p.x = ax; p.z = az; }
+      if (Math.hypot(p.x - ax, p.z - az) < vel * dt / pasos * 0.3 && ahora > avisoCoche) {
+        avisoCoche = ahora + 6000; avisar('El coche no sale de la carretera. Pulsa 🚗 para bajarte.', 3);
+      }
     }
     let dif = Math.atan2(Math.sin(rumbo - jugador.rotation.y), Math.cos(rumbo - jugador.rotation.y));
-    jugador.rotation.y += dif * Math.min(1, dt * 12);
+    jugador.rotation.y += dif * Math.min(1, dt * (enCoche ? 7 : 12));
     fase += dt * (enBici ? 7 : 11);
     ruedas.forEach(r => { r.rotation.z += vel * dt / 0.42; });
+    if (enCoche) ruedasCoche.forEach(r => { r.rotation.x += vel * dt / 0.38; });
     if (mirar.id === null && iy < 0.3) {
       dif = Math.atan2(Math.sin(rumbo - camAng), Math.cos(rumbo - camAng)); camAng += dif * Math.min(1, dt * 1.4);
     }
   }
-  andar(yo, fase, fuerza ? (enBici ? 0.55 : 1) : 0);
+  if (enCoche) yo.partes.forEach((q, i) => { q.rotation.x = i < 2 ? -1.5 : -1.05; });
+  else andar(yo, fase, fuerza ? (enBici ? 0.55 : 1) : 0);
   if (modo === 'juego') {
     if (jugando) tiempo += dt;
     for (const u of uvas) {
@@ -984,6 +1060,10 @@ function cuadro(ahora) {
   // cámara: se acerca si una casa se interpone
   const p = jugador.position, hs = PISO(p.x, p.z);
   p.y = hs;
+  if (enCoche) {   // el coche se inclina con la cuesta
+    const a = jugador.rotation.y, dx = Math.sin(a) * 1.3, dz = Math.cos(a) * 1.3;
+    jugador.rotation.order = 'YXZ'; jugador.rotation.x = -Math.atan2(PISO(p.x + dx, p.z + dz) - PISO(p.x - dx, p.z - dz), 2.6);
+  }
   let dist = 8.5, alto = 4.2 + camAlto;
   for (let d = 1.5; d <= 8.5; d += 0.5) if (ocupado(p.x - Math.sin(camAng) * d, p.z - Math.cos(camAng) * d)) {
     dist = Math.max(5, d - 0.7); alto = Math.max(alto, 10.5); break;
@@ -1073,12 +1153,12 @@ function PISO(x, z) {
 
 // conservar la partida si la página se actualiza
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => ({ modo, tiempo, enBici, x: jugador.position.x, z: jugador.position.z, camAng, c: uvas.map(u => u.cogida) }));
+if (hot && hot.snapshot) hot.snapshot(() => ({ modo, tiempo, enBici, enCoche, x: jugador.position.x, z: jugador.position.z, camAng, c: uvas.map(u => u.cogida) }));
 function arrancar(d) {
   if (d && (d.modo === 'juego' || d.modo === 'paseo')) {
     empezar(d.modo); tiempo = d.tiempo; jugador.position.set(d.x, 0, d.z); camAng = d.camAng;
     uvas.forEach((u, i) => { u.cogida = d.c[i]; u.m.visible = !u.cogida && d.modo === 'juego'; });
-    cogidas = d.c.filter(Boolean).length; if (d.enBici) cambiarBici();
+    cogidas = d.c.filter(Boolean).length; if (d.enBici) cambiarBici(); if (d.enCoche) subirCoche();
   }
   camera.position.set(jugador.position.x, RELIEVE(jugador.position.x, jugador.position.z) + 30, jugador.position.z + 46);
   requestAnimationFrame(cuadro);

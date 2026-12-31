@@ -23,6 +23,8 @@ canvas{display:block}
 #bbici{bottom:calc(30px + env(safe-area-inset-bottom))}
 #bbici.on{background:#ffd23f}
 #bmapa{bottom:calc(108px + env(safe-area-inset-bottom))}
+#bcoche{bottom:calc(186px + env(safe-area-inset-bottom))}
+#bcoche.on{background:#ffd23f}
 .arriba{position:fixed;left:calc(10px + env(safe-area-inset-left));width:46px;height:46px;border-radius:50%;border:0;background:#fff;font-size:22px;box-shadow:0 2px 8px rgba(0,0,0,.22)}
 #baerea{top:calc(56px + env(safe-area-inset-top))}
 #bnoche{top:calc(110px + env(safe-area-inset-top))}
@@ -32,7 +34,7 @@ canvas{display:block}
 input#nombre{width:100%;box-sizing:border-box;border:2px solid #cbbfa8;border-radius:12px;padding:10px;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text;touch-action:auto}
 textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;padding:10px;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text;touch-action:auto}
 #lista{margin-top:10px;font-size:13px;text-align:left;color:#445}
-#aviso{left:50%;transform:translateX(-50%);bottom:calc(170px + env(safe-area-inset-bottom));opacity:0;transition:opacity .35s;pointer-events:none;max-width:88vw;text-align:center;border-radius:16px}
+#aviso{left:50%;transform:translateX(-50%);top:calc(142px + env(safe-area-inset-top));opacity:0;transition:opacity .35s;pointer-events:none;width:max-content;max-width:60vw;text-align:center;border-radius:16px}
 .velo{position:fixed;inset:0;background:rgba(10,25,45,.62);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
 .caja{background:#fff;border-radius:20px;padding:22px;max-width:420px;width:100%;text-align:center;max-height:100%;overflow:auto}
 .caja h1{font-size:30px;line-height:1.05;margin-bottom:8px;color:#8a3b22}
@@ -59,6 +61,7 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 <div id="joy"><div id="knob"></div></div>
 <button class="btn" id="bmapa" aria-label="Mapa">🗺️</button>
 <button class="btn" id="bbici" aria-label="Bici">🚲</button>
+<button class="btn" id="bcoche" aria-label="Coche">🚗</button>
 <div class="pill" id="aviso"></div>
 <button class="arriba" id="baerea" aria-label="Vista aérea">🦅</button>
 <button class="arriba" id="bnoche" aria-label="Noche o día">🌙</button>
@@ -77,7 +80,7 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 <div class="velo" id="menu"><div class="caja">
   <h1>Chozas de Canales 3D</h1>
   <p>Es Nochevieja y las <b>12 uvas</b> se han repartido por todo el pueblo. Recógelas antes de las campanadas.</p>
-  <p>Muévete con la palanca (o las flechas). Arrastra por la pantalla para mirar. Con 🚲 vas en bici.</p>
+  <p>Muévete con la palanca (o las flechas). Arrastra por la pantalla para mirar. Con 🚲 vas en bici y con 🚗 en descapotable, solo por la carretera.</p>
   <button id="jugar">Buscar las uvas 🍇</button>
   <button class="sec" id="pasear">Solo pasear por el pueblo</button>
   <button class="sec" id="branking" hidden>🏆 Ranking de las uvas</button>
@@ -92,16 +95,16 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="mapa.js?v=15"></script>
-<script src="relieve.js?v=15"></script>
-<script src="centro.js?v=15"></script>
-<script src="colegio.js?v=15"></script>
-<script src="plaza.js?v=15"></script>
-<script src="cultura.js?v=15"></script>
-<script src="pistas.js?v=15"></script>
-<script src="monumentos.js?v=15"></script>
-<script src="registro.js?v=15"></script>
-<script src="musica.js?v=15"></script>
-<script src="juego.js?v=15"></script>
+<script src="mapa.js?v=16"></script>
+<script src="relieve.js?v=16"></script>
+<script src="centro.js?v=16"></script>
+<script src="colegio.js?v=16"></script>
+<script src="plaza.js?v=16"></script>
+<script src="cultura.js?v=16"></script>
+<script src="pistas.js?v=16"></script>
+<script src="monumentos.js?v=16"></script>
+<script src="registro.js?v=16"></script>
+<script src="musica.js?v=16"></script>
+<script src="juego.js?v=16"></script>
 </body>
 </html>

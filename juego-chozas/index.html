@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Chozas de Canales 3D</title>
+<meta name="claude:search" content="Videojuego 3D en el navegador ambientado en Chozas de Canales (Toledo), con las calles y edificios reales del pueblo. Recorres el pueblo a pie o en bici y recoges las 12 uvas antes de las campanadas.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#9fd0f0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1d2a33;touch-action:none}
+canvas{display:block}
+#c{position:fixed;inset:0;width:100%;height:100%}
+.pill{position:fixed;background:rgba(255,255,255,.9);border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#top{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
+#calle{left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));background:#1f5fa8;color:#fff;white-space:nowrap;transition:opacity .3s}
+#mini{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:118px;height:118px;border-radius:50%;border:4px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.25);background:#d9caa3}
+#joy{position:fixed;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.7);left:calc(22px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));pointer-events:none}
+#knob{position:absolute;width:54px;height:54px;left:31px;top:31px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.btn{position:fixed;right:calc(18px + env(safe-area-inset-right));width:66px;height:66px;border-radius:50%;border:0;background:#fff;font-size:30px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#bbici{bottom:calc(30px + env(safe-area-inset-bottom))}
+#bbici.on{background:#ffd23f}
+#bmapa{bottom:calc(108px + env(safe-area-inset-bottom))}
+#aviso{left:50%;transform:translateX(-50%);bottom:calc(170px + env(safe-area-inset-bottom));opacity:0;transition:opacity .35s;pointer-events:none;max-width:88vw;text-align:center;border-radius:16px}
+.velo{position:fixed;inset:0;background:rgba(10,25,45,.62);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.caja{background:#fff;border-radius:20px;padding:22px;max-width:420px;width:100%;text-align:center;max-height:100%;overflow:auto}
+.caja h1{font-size:30px;line-height:1.05;margin-bottom:8px;color:#8a3b22}
+.caja p{font-size:15px;line-height:1.4;margin:8px 0}
+.caja button{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:800;margin-top:10px;background:#8a3b22;color:#fff}
+.caja button.sec{background:#eee4d3;color:#1d2a33}
+.caja small{display:block;margin-top:12px;font-size:11px;color:#667}
+#grande{display:none}
+#grande canvas{width:min(94vw,86vh);height:min(94vw,86vh);border-radius:16px;background:#d9caa3}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="pill" id="top">🍇 0/12 · 0:00</div>
+<div class="pill" id="calle" style="opacity:0"></div>
+<canvas id="mini" width="236" height="236"></canvas>
+<div id="joy"><div id="knob"></div></div>
+<button class="btn" id="bmapa" aria-label="Mapa">🗺️</button>
+<button class="btn" id="bbici" aria-label="Bici">🚲</button>
+<div class="pill" id="aviso"></div>
+<div class="velo" id="grande"><canvas width="900" height="900"></canvas></div>
+<div class="velo" id="menu"><div class="caja">
+  <h1>Chozas de Canales 3D</h1>
+  <p>Es Nochevieja y las <b>12 uvas</b> se han repartido por todo el pueblo. Recógelas antes de las campanadas.</p>
+  <p>Muévete con la palanca (o las flechas). Arrastra por la pantalla para mirar. Con 🚲 vas en bici.</p>
+  <button id="jugar">Buscar las uvas 🍇</button>
+  <button class="sec" id="pasear">Solo pasear por el pueblo</button>
+  <small>Calles y edificios: © OpenStreetMap contributors y Overture Maps Foundation (ODbL). Las fachadas son inventadas.</small>
+</div></div>
+<div class="velo" id="fin" hidden><div class="caja">
+  <h1>¡Feliz 2027! 🎆</h1><p id="resumen"></p>
+  <button id="otra">Jugar otra vez</button><button class="sec" id="seguir">Seguir paseando</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="mapa.js"></script>
+<script src="juego.js"></script>
+</body>
+</html>

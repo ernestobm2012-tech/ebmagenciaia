@@ -697,3 +697,4 @@ Función `instagram` (migración 0019: `social_accounts`, `social_tokens`, `soci
 - Copia del juego en `chozas/` (noindex) → https://ebmagenciaia.es/chozas/ (es el enlace para compartir; el artefacto sigue igual pero sin contador). Si se cambia el juego, copiar otra vez los `.js` e `index.html` del repo del juego a `chozas/`.
 - `registro.js` del juego manda visita anónima y, al coger las 12 uvas, guarda tiempo y nombre opcional (función `juego`, verify_jwt false; tablas `juego_visitas`, `juego_records` sin acceso directo). `?notrack=1` en un navegador no cuenta sus visitas.
 - Se ve en el panel › Estadísticas › «Videojuego de Chozas» (RPC `admin_juego_stats`, solo administración).
+- Juego (31/12, 21:10): «Bar La Plozo» pasa a «Estanco»; muro de ladrillo oscuro en el hueco junto a él; el empedrado de `monumentos.js` no se dibuja en la plaza peatonal (triángulos grandes que con la cuesta enterraban al muñeco).

@@ -513,7 +513,8 @@ function cartel(texto, x, y, z, ancho = 13) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv) }));
   sp.scale.set(ancho, ancho * 112 / 512, 1); sp.position.set(x, y, z); scene.add(sp); carteles.push(sp); return sp;
 }
-crearMonumentos(scene, M.a.filter(z => z[0] === 'z').map(z => pts(z[2])));
+// el empedrado de la plaza peatonal ya lo pone plaza.js (el otro tapaba al muñeco en la cuesta)
+crearMonumentos(scene, M.a.filter(z => z[0] === 'z').map(z => pts(z[2])).filter(r => !PLAZA.ocupaPlaza(r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length)));
 if (iglesia) cartel('Iglesia de Sta. María Magdalena', 52, 17, 106, 17);
 if (ayunto) cartel('Ayuntamiento', ayunto.cx, 14, ayunto.cz, 11);
 // porterías del campo de fútbol
@@ -996,5 +997,5 @@ function arrancar(d) {
   requestAnimationFrame(cuadro);
 }
 { const hora = new Date().getHours(); if (hora >= 18 || hora < 8) ponerNoche(true); }
-window.__juego = { tiendas, ponerNoche, jugador, uvas, sitios, empezar, get estado() { return { modo, cogidas, tiempo, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; }, mirarA(a) { camAng = a; } };
+window.__juego = { escena: scene, tiendas, ponerNoche, jugador, uvas, sitios, empezar, get estado() { return { modo, cogidas, tiempo, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; }, mirarA(a) { camAng = a; } };
 if (hot && hot.ready) hot.ready(arrancar); else arrancar((hot && hot.data) || null);

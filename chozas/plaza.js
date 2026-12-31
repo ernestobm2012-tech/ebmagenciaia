@@ -16,7 +16,7 @@ const PLAZA = (() => {
 
   // fachadas pintadas a mano: [punto junto a la fachada, dibujo, alto de más por encima del tejado]
   const FACHADAS = [
-    [[27, -45.6], 'piloto', 2.2], [[19.3, -50.8], 'banco', 0], [[18.2, -30.4], 'farmacia', 0], [[13.6, -41.4], 'muro', 0],
+    [[27, -45.6], 'piloto', 2.2], [[19.3, -50.8], 'banco', 0], [[18.2, -30.4], 'farmacia', 0],
     [[27.6, -3.9], 'ocre', 0], [[37, -1.7], 'ocre', 0], [[9.6, 25.1], 'piedra', 0]
   ];
   let elegidas = [];
@@ -206,12 +206,21 @@ const PLAZA = (() => {
       m.position.set(0, y + h / 2, 0); g.add(m); redondo(x, z, 0.12);
     };
 
-    // el tejadillo del frente de ladrillo y los maceteros blancos en fila, donde empieza la calle
-    for (const { c, tipo } of elegidas) if (tipo === 'muro') {
-      const L = c.L, mx = c.p[0] + c.ux * L / 2, mz = c.p[1] + c.uz * L / 2, giro = Math.atan2(c.ox, c.oz);
-      pieza(new THREE.BoxGeometry(L, 0.16, 0.55), 0xa8482f, mx + c.ox * 0.3, 3.42, mz + c.oz * 0.3).rotation.y = giro;
-      for (let d = 1.2; d < L - 0.8; d += 1.7) {
-        const x = c.p[0] + c.ux * d + c.ox * 0.95, z = c.p[1] + c.uz * d + c.oz * 0.95;
+    // el muro de ladrillo oscuro con tejadillo que cierra el hueco junto al estanco, con sus maceteros
+    {
+      const a = [-0.2, -59.6], b = [10.4, -49.3], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+      const nx = uz, nz = -ux, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; // n mira a la calle
+      const cara = pintarFachada('muro', L, 3.3, 0.4);
+      for (const s of [1, -1]) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(L, 3.7), new THREE.MeshLambertMaterial({ map: cara, alphaTest: 0.5 }));
+        m.position.set(mx + nx * 0.19 * s, 1.85, mz + nz * 0.19 * s); m.rotation.y = Math.atan2(nx * s, nz * s); scene.add(m);
+      }
+      const giro = Math.atan2(nx, nz);
+      pieza(new THREE.BoxGeometry(L, 3.3, 0.34), 0x7c2e20, mx, 1.65, mz).rotation.y = giro;
+      pieza(new THREE.BoxGeometry(L + 0.1, 0.16, 0.8), 0xa8482f, mx, 3.42, mz).rotation.y = giro;
+      tapia(a, b);
+      for (let d = 1.2; d < L - 0.8; d += 1.9) {
+        const x = a[0] + ux * d + nx * 0.85, z = a[1] + uz * d + nz * 0.85;
         pieza(new THREE.BoxGeometry(1.15, 0.45, 0.55), 0xeeebe2, x, 0.38, z).rotation.y = giro;
         redondo(x, z, 0.45);
       }
@@ -245,7 +254,7 @@ const PLAZA = (() => {
     for (const [x, z] of [[33, -18.5], [40, -17], [45.5, -15]]) platano(x, z);
     banco(35, -23.5, -Math.atan2(-1, 7.5) + Math.PI); banco(40, -13.6, 0);
     farol(31.5, -23.5); farol(47, -18.5);
-    for (const [x, z] of [[29.5, -10], [28, -36.5], [16, -58], [3, -73]]) macetero(x, z);
+    for (const [x, z] of [[29.5, -10], [28, -36.5], [3, -73]]) macetero(x, z);
 
     // la tapia de azulejos con reja de la casa de la esquina
     {

@@ -142,6 +142,7 @@ for (const e of edificios) e.caras = e.r.map((p, i) => {
 });
 
 PLAZA.preparar(edificios);
+CULTURA.preparar(edificios);
 
 // ---------- comercios (con el nombre cambiado) ----------
 const TOLDOS = [0xb8322a, 0x1f6b4f, 0x1f4f86, 0xc98512, 0x6b3b7a, 0x2b2f33];
@@ -302,6 +303,7 @@ crearParques({ scene, quad, trozo, meter, pieza, cercaCalle, zonas: M.a.filter(z
 tiendas.push({ nombre: 'C.C. La Pocheca', x: centro.entrada[0], z: centro.entrada[1], ox: -0.777, oz: -0.6295 });
 
 PLAZA.crear({ scene, quad, trozo, meter, pieza });
+CULTURA.crear({ scene, quad, trozo, meter, pieza });
 for (const [nombre, x, z] of [['Bar Pilata', 29, -40], ['Coja Rurel', 20, -47], ['Formacia', 20, -31]]) tiendas.push({ nombre, x, z, ox: 0, oz: 1 });
 
 // ---------- suelo, calles y zonas ----------
@@ -539,7 +541,7 @@ function enCalle(x, z) {
 }
 const SITIOS = [
   ['El colegio', -141, 450], ['Ayuntamiento', 12, -94], ['La iglesia', 55, 106],
-  ['Centro de salud', -392, 490], ['Biblioteca', 253, 87], ['Mi Pequeño Rincón', -226.4, 220.4],
+  ['Centro de salud', -392, 490], ['Casa de la Cultura', 253, 87], ['Mi Pequeño Rincón', -226.4, 220.4],
   ['Parque de las Espigas', -232, -533], ['Las pistas', -359, 84], ['Parque infantil del oeste', -571, 74],
   ['Parque infantil del sur', -254, 279], ['Campo de fútbol', 662, 299], ['Calle Mayor', 0, 0]
 ];

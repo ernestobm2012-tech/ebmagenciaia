@@ -2,7 +2,7 @@
 // Sonidos del modo sombra, generados en el móvil (sin descargar nada): viento, pasos, golpes, campana y uvas.
 function crearSonidos() {
   let ctx = null, salida = null, ruido = null, viento = null, silbido = null, ultimoAgarre = 0;
-  const cuenta = { piedra: 0, teja: 0, campana: 0, uva: 0, golpe: 0 };   // para las pruebas
+  const cuenta = { piedra: 0, teja: 0, campana: 0, uva: 0, golpe: 0, aleteo: 0, alto: 0, pillado: 0 };   // para las pruebas
 
   function arrancar() {
     if (ctx) { ctx.resume(); return; }
@@ -78,6 +78,20 @@ function crearSonidos() {
     [784, 988, 1175, 1568].forEach((f, i) => tono(f, 0.55, 0.09, i * 0.07, 'triangle'));
     [2349, 3136, 3951].forEach((f, i) => tono(f, 0.35, 0.025, 0.28 + i * 0.06));
   }
+  // palomas que levantan el vuelo, el grito de la guardia y cuando te pillan
+  function aleteo() {
+    cuenta.aleteo++;
+    for (let i = 0; i < 16; i++) roce('bandpass', azar(700, 1700), 1.1, 0.05, 0.26 * (1 - i / 20), i * 0.055 + azar(0, 0.025));
+  }
+  function alto() {
+    cuenta.alto++;
+    for (const [c, f] of [[0, 330], [0.22, 440]]) { tono(f, 0.3, 0.12, c, 'sawtooth'); tono(f * 1.5, 0.25, 0.05, c, 'square'); }
+  }
+  function pillado() {
+    cuenta.pillado++;
+    [294, 233, 175, 117].forEach((f, i) => tono(f, 0.5, 0.14, i * 0.17, 'triangle'));
+    roce('lowpass', 300, 0.7, 0.5, 0.5);
+  }
   // el viento crece al subir a los tejados y un poco al correr
   function ambiente(altura, vel) {
     if (!ctx) return;
@@ -85,5 +99,5 @@ function crearSonidos() {
     viento.gain.setTargetAtTime(0.09 + k * 0.3 + Math.min(vel, 8) * 0.008, t, 0.5);
     silbido.gain.setTargetAtTime(k * 0.075, t, 0.8);
   }
-  return { arrancar, tono, paso, golpe, agarre, campana, uva, ambiente, cuenta, get estado() { return ctx ? ctx.state : 'sin audio'; } };
+  return { arrancar, tono, paso, golpe, agarre, campana, uva, aleteo, alto, pillado, ambiente, cuenta, get estado() { return ctx ? ctx.state : 'sin audio'; } };
 }

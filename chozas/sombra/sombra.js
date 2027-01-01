@@ -65,7 +65,7 @@
   const pon = (geo, mat, x, y, z, padre) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; padre.add(m); return m; };
   const caja = (w, h, d, mat, x, y, z, padre) => pon(new THREE.BoxGeometry(w, h, d), mat, x, y, z, padre);
 
-  // ---------- nada de gente ni carteles: el pueblo está vacío ----------
+  // ---------- fuera la gente y los carteles del juego de las uvas (aquí hay otra gente) ----------
   for (const v of vecinos) v.g.visible = false;
   moverVecinos = () => {};
   for (const g of gentePuesta) g.visible = false;
@@ -280,7 +280,26 @@
       if (d.t > 1.4) { for (const o of [d.m, d.luzon, d.aro]) { scene.remove(o); o.material.dispose(); } d.m.geometry.dispose(); d.aro.geometry.dispose(); destellos.splice(i, 1); }
     }
   }
-  const rotulo_ = () => { document.getElementById('top').textContent = `🗡️ Modo sombra · 🍇 ${cogidas_}/12`; };
+  let crono = 0, segundo = -1, pillajes = 0;
+  const rotulo_ = () => { document.getElementById('top').textContent = `⏱ ${reloj(crono)} · 🍇 ${cogidas_}/12`; };
+
+  // ---------- vecinos, palomas y guardias ----------
+  const negro = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'pillado' }));
+  let preso = -1;                                   // segundos desde que te han pillado
+  const vida = crearVida({ son, alPillar: () => {
+    if (preso >= 0) return;
+    preso = 0; pillajes++; crono += 30; rotulo_(); son.pillado();
+    negro.innerHTML = '<div><b>⛓️ ¡Te han pillado!</b><span>Vuelves a la plaza · +30 s</span></div>'; negro.classList.add('on');
+    try { navigator.vibrate && navigator.vibrate([60, 60, 120]); } catch (e) {}
+  } });
+  function prisionero(dt) {
+    if (preso < 0) return;
+    const antes = preso; preso += dt;
+    if (antes < 1.1 && preso >= 1.1) {              // a oscuras, de vuelta a la plaza
+      window.__sombra.poner(inicio[0], inicio[1], 0); camAng = jugador.rotation.y = rumboIni; camLista = false; agacha(false); vida.reinicia(6);
+    }
+    if (preso >= 1.9) { preso = -1; negro.classList.remove('on'); }
+  }
   function uvasSombra(dt, ahora) {
     for (const u of uvas) {
       if (u.cogida) continue;
@@ -326,6 +345,9 @@
   let cuadros = 0, desde_ = performance.now();
   renderer.render = (esc, c) => {
     const ahora = performance.now(), dt = Math.min(0.05, (ahora - antes_) / 1000); antes_ = ahora; t += dt; sinPared += dt;
+    if (preso >= 0) { joy.x = joy.y = 0; for (const k in teclas) teclas[k] = 0; pos.x = ux; pos.z = uz; quiereSaltar = false; }
+    prisionero(dt);
+    if (modo !== 'menu' && preso < 0) { crono += dt; if ((crono | 0) !== segundo) { segundo = crono | 0; rotulo_(); } }
     if (Math.hypot(pos.x - ux, pos.z - uz) > 12) { alt = vy = 0; camLista = false; ux = pos.x; uz = pos.z; corona = null; rueda = -1; }   // si se ha saltado de sitio, al suelo
     const empuja = Math.hypot(joy.x, joy.y) > 0.25 || ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some(k => teclas[k]);
     // agachado se anda despacio (se recorta el paso que acaba de dar)
@@ -415,6 +437,8 @@
       heroe.viento(t, agarrado ? 0.12 : !enSuelo ? 0.9 : vel > 3.2 ? 0.75 : vel > 0.35 ? 0.25 : 0.06);
     }
 
+    vida.actualiza(dt, { x: pos.x, y: pos.y, z: pos.z, alt, vel, sigilo, colgado: agarrado || !!corona, activo: modo !== 'menu' && preso < 0 });
+
     // cámara propia: suave, cerca al trepar, lejos por los tejados y sin meterse en las casas
     son.ambiente(alt, vel);
     temblor *= Math.exp(-dt * 7);
@@ -484,11 +508,11 @@
   // ---------- inicio ----------
   document.getElementById('jugar').onclick = () => {
     if (!anim) return;
-    son.arrancar(); empezar('paseo'); alt = vy = 0; cogidas_ = 0; coger = null; agacha(false);
+    son.arrancar(); empezar('paseo'); alt = vy = 0; cogidas_ = 0; crono = 0; pillajes = 0; preso = -1; vida.reinicia(6); coger = null; agacha(false);
     for (const u of uvas) { u.cogida = false; u.m.visible = true; u.m.children[u.m.children.length - 1].visible = true; }
     rotulo_();
-    avisar('Empuja contra una pared para trepar. ⤴️ salta, 🥷 agacha.', 6);
+    avisar('Que no te vea la guardia en los tejados ni en las zonas rojas. 🥷 te escondes mejor.', 6);
   };
   marcador = () => rotulo_();
-  window.__sombra = { get estado() { return { alt, agarrado, trepando, tope, vel, sigilo, rueda, corona: !!corona, cogidas: cogidas_, autos, temblor }; }, son, farolas, focos: estado, get anim() { return anim; }, poner: (x, z, a) => { pos.x = ux = x; pos.z = uz = z; alt = maxCaida = a; vy = 0; agarrado = false; corona = null; sinPared = 9; }, agacha, saltar: () => { quiereSaltar = true; } };
+  window.__sombra = { vida, get estado() { return { crono, pillajes, preso, alt, agarrado, trepando, tope, vel, sigilo, rueda, corona: !!corona, cogidas: cogidas_, autos, temblor }; }, son, farolas, focos: estado, get anim() { return anim; }, poner: (x, z, a) => { pos.x = ux = x; pos.z = uz = z; alt = maxCaida = a; vy = 0; agarrado = false; corona = null; sinPared = 9; }, agacha, saltar: () => { quiereSaltar = true; } };
 })();

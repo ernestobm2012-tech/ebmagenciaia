@@ -60,6 +60,18 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 #veloc{position:fixed;inset:0;pointer-events:none;background-size:100% 100%;opacity:0}
 #sombraVelo{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 45%,rgba(2,5,12,.75) 100%)}
 .caja{background:#14171f;color:#e9e2d0;border:1px solid #8a6a2f}.caja h1{color:#d9b565}.caja small{color:#8b8f9c}
+#ojo{position:fixed;left:50%;transform:translateX(-50%);top:calc(86px + env(safe-area-inset-top));pointer-events:none;transition:opacity .25s}
+#ojo svg{overflow:visible;filter:drop-shadow(0 1px 3px #000)}
+#ojoForma{fill:rgba(10,14,24,.65);stroke-width:4}
+#ojoNina{fill:#0a0e18}
+#ojo.caza svg{animation:late .5s infinite alternate}
+@keyframes late{to{transform:scale(1.18)}}
+#aviso{top:calc(158px + env(safe-area-inset-top))}
+#zona{left:50%;transform:translateX(-50%);bottom:calc(166px + env(safe-area-inset-bottom));background:#8a1c22;color:#fff;white-space:nowrap;font-size:13px}
+#pillado{position:fixed;inset:0;background:#05070c;display:flex;align-items:center;justify-content:center;text-align:center;color:#e9e2d0;opacity:0;pointer-events:none;transition:opacity .6s;z-index:4}
+#pillado.on{opacity:1;pointer-events:auto}
+#pillado b{display:block;font-size:30px;color:#d9b565}
+#pillado span{display:block;margin-top:10px;font-size:16px}
 </style>
 </head>
 <body>
@@ -90,6 +102,7 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
   <h1>Chozas de Canales<br>Modo sombra</h1>
   <p>El pueblo de noche, con niebla. Las farolas se funden a tu paso.</p>
   <p>Camina <b>contra una pared</b> para trepar. Con <b>⤴️</b> saltas o te sueltas; con <b>🥷</b> te agachas. Coge las uvas.</p>
+  <p>👁️ La <b>guardia</b> te persigue si te ve en un tejado o en una <b>zona roja</b>. Si el ojo de arriba se abre, escóndete.</p>
   <p>🔊 Sube el volumen del móvil.</p>
   <button id="jugar">Entrar 🗡️</button>
   <button id="pasear" hidden></button><button id="branking" hidden></button><div id="ranking"></div>
@@ -113,9 +126,10 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 <script src="monumentos.js?v=17"></script>
 <script>window.REGISTRO={uvas(){}};window.MUSICA={arrancar(){},parar(){}};</script>
 <script src="juego.js?v=17"></script>
-<script src="sombra/heroe/heroe.js?v=19"></script>
-<script src="sombra/anim.js?v=19"></script>
-<script src="sombra/sonidos.js?v=19"></script>
-<script src="sombra/sombra.js?v=19"></script>
+<script src="sombra/heroe/heroe.js?v=20"></script>
+<script src="sombra/anim.js?v=20"></script>
+<script src="sombra/sonidos.js?v=20"></script>
+<script src="sombra/vida.js?v=20"></script>
+<script src="sombra/sombra.js?v=20"></script>
 </body>
 </html>

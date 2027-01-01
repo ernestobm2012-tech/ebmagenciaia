@@ -443,7 +443,8 @@
     const ahora = performance.now(), dt = Math.min(0.05, (ahora - antes_) / 1000); antes_ = ahora; t += dt; sinPared += dt;
     if (preso >= 0) { joy.x = joy.y = 0; for (const k in teclas) teclas[k] = 0; pos.x = ux; pos.z = uz; quiereSaltar = false; }
     prisionero(dt); ajustaTorre();
-    if (modo === 'paseo' && preso < 0 && !ganado) { crono += dt; if ((crono | 0) !== segundo) { segundo = crono | 0; rotulo_(); } }
+    const mapa = document.getElementById('grande').style.display === 'flex';   // con el mapa abierto no corre el tiempo ni vigilan
+    if (modo === 'paseo' && preso < 0 && !ganado && !mapa) { crono += dt; if ((crono | 0) !== segundo) { segundo = crono | 0; rotulo_(); } }
     if (Math.hypot(pos.x - ux, pos.z - uz) > 12) { alt = vy = maxCaida = 0; camLista = false; ux = pos.x; uz = pos.z; corona = null; rueda = -1; }   // si se ha saltado de sitio, al suelo
     const empuja = Math.hypot(joy.x, joy.y) > 0.25 || ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some(k => teclas[k]);
     // agachado se anda despacio (se recorta el paso que acaba de dar)
@@ -542,7 +543,7 @@
       heroe.viento(t, agarrado ? 0.12 : !enSuelo ? 0.9 : vel > 3.2 ? 0.75 : vel > 0.35 ? 0.25 : 0.06);
     }
 
-    vida.actualiza(dt, { x: pos.x, y: pos.y, z: pos.z, alt, vel, sigilo, colgado: agarrado || !!corona, activo: modo === 'paseo' && preso < 0 });
+    if (!mapa) vida.actualiza(dt, { x: pos.x, y: pos.y, z: pos.z, alt, vel, sigilo, colgado: agarrado || !!corona, activo: modo === 'paseo' && preso < 0 });
 
     // cámara propia: suave, cerca al trepar, lejos por los tejados y sin meterse en las casas
     son.ambiente(alt, vel);

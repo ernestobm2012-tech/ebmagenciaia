@@ -66,9 +66,10 @@ function crearMisiones({ trafico, policia, pon, volante }) {
     final.innerHTML = `<div class="caja"><img src="https://ebmagenciaia.es/assets/logo-ebm.webp" alt="EBM Agencia IA" class="logo">
       <h1>${m.id !== 'uvas' ? m.icono + ' ¡Misión cumplida!' : FIESTA.reyes ? '👑 ¡Han llegado los Reyes!' : '¡Feliz 2027! 🎆'}</h1><p class="grande">${reloj(t)}</p><p>${m.nombre} · +${ganados} puntos${record ? t < record ? ' · ¡récord tuyo!' : ` · tu récord: ${reloj(record)}` : ''}</p>
       <div class="apunte" hidden><input id="nombreVice" maxlength="24" placeholder="Tu nombre para el ranking" autocomplete="off"><button class="sec">Apuntarme</button></div>
-      <div class="ranking"></div><button class="comparte">Compartir</button><button class="sec otra">Otra vez</button><button class="sec sigue">Seguir paseando</button></div>`;
+      <div class="ranking"></div><button class="comparte">Compartir</button><button class="sec otra">Otra vez</button><button class="sec sigue">Seguir paseando</button><button class="sec alMenu">🏠 Menú de juegos</button></div>`;
     final.querySelector('.otra').onclick = () => { final.hidden = true; empezarMision(m.id); };
     final.querySelector('.sigue').onclick = () => { final.hidden = true; };
+    final.querySelector('.alMenu').onclick = () => $('bmenu').onclick();
     final.querySelector('.comparte').onclick = () => compartir(m, t);
     if (m.id === 'uvas') {
       const tabla = final.querySelector('.ranking'), total = puntos;
@@ -152,18 +153,17 @@ function crearMisiones({ trafico, policia, pon, volante }) {
     for (const c of policia.patrullas) if (c.activo) { const [x, y] = dentro(c.x, c.z); punto(g, x, y, 9, Date.now() % 400 < 200 ? '#1d6bff' : '#0b2a7a'); }
     g.textBaseline = 'alphabetic';
   };
-  mapaGrande = () => {
-    grande0();
-    const g = $('grande').querySelector('canvas').getContext('2d'), z = 900 / 1500, X = x => (x + 700) * z, Y = y => (y + 720) * z;
+  mapaGrande = () => grande0((g, ocupados) => {
+    const z = 900 / 1500, X = x => (x + 700) * z, Y = y => (y + 720) * z;
     g.font = '30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const m of marcas) g.fillText(actual.m.icono, X(m.p.x), Y(m.p.z));
+    for (const m of marcas) { const x = X(m.p.x), y = Y(m.p.z); g.fillText(actual.m.icono, x, y); ocupados.push([x - 15, y - 15, x + 15, y + 15]); }
     for (const c of policia.patrullas) if (c.activo) punto(g, X(c.x), Y(c.z), 11, '#1d6bff');
-    // leyenda
-    g.fillStyle = 'rgba(255,255,255,.94)'; g.fillRect(14, 720, 420, 168);
+    // leyenda, abajo a la derecha (ahí solo hay campo)
+    g.fillStyle = 'rgba(255,255,255,.94)'; g.fillRect(466, 720, 420, 168); ocupados.push([466, 720, 886, 888]);
     g.textAlign = 'left'; g.font = '700 22px system-ui,sans-serif'; g.fillStyle = '#1d2a33';
-    [['🔵', 'Patrullas de la Guardia de Chozas'], ['➤', 'Tú'], ['🎯', actual ? `${actual.m.icono} ${actual.m.nombre}` : 'Misiones: botón 🎯'], ['📻', 'Radio: botón 📻']].forEach(([i, s], k) => { g.fillText(i, 30, 748 + k * 38); g.fillText(s, 74, 748 + k * 38, 350); });
+    [['🔵', 'Patrullas de la Guardia de Chozas'], ['➤', 'Tú'], ['🎯', actual ? `${actual.m.icono} ${actual.m.nombre}` : 'Misiones: botón 🎯'], ['📻', 'Radio: botón 📻']].forEach(([i, s], k) => { g.fillText(i, 482, 748 + k * 38); g.fillText(s, 526, 748 + k * 38, 350); });
     g.textBaseline = 'alphabetic';
-  };
+  });
   $('bmapa').onclick = () => mapaGrande();
 
   $('branking').hidden = false;

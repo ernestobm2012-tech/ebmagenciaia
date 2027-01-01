@@ -1,5 +1,5 @@
 // Contador del videojuego de Chozas, sin cookies y sin guardar la IP.
-//   {a:"visita", r} -> 204
+//   {a:"visita", r, j, v} -> 204   (j = "clasico" | "creed" | "vice"; v = "nochevieja" | "reyes"; el menú se cuenta con track)
 //   {a:"uvas", t}   -> {id}   (alguien ha cogido las 12 uvas en t segundos)
 //   {a:"nombre", id, n} -> 204 (nombre que escribe quien las ha cogido)
 //   {a:"ranking"}   -> {top:[{id,nombre,segundos}], total}   (público: los 20 más rápidos)
@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   const ua = req.headers.get("user-agent") ?? "";
   if (!ua || BOT.test(ua)) return ok();
 
-  let body: { a?: unknown; r?: unknown; t?: unknown; id?: unknown; n?: unknown; m?: unknown; s?: unknown; p?: unknown; x?: unknown } = {};
+  let body: { a?: unknown; r?: unknown; t?: unknown; id?: unknown; n?: unknown; j?: unknown; v?: unknown; m?: unknown; s?: unknown; p?: unknown; x?: unknown } = {};
   try { body = JSON.parse((await req.text()).slice(0, 2000)); } catch { return ok(); }
 
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
   }
 
   if (body.a === "visita") {
-    if (await full("juego_visitas", 60)) return ok();
+    if (await full("juego_visitas", 120)) return ok();
     let referrer: string | null = null;
     if (typeof body.r === "string" && body.r) {
       try {
@@ -64,7 +64,9 @@ Deno.serve(async (req) => {
         if (host && host !== "ernestobm2012-tech.github.io" && host !== "ebmagenciaia.es") referrer = host.slice(0, 100);
       } catch { /* sin origen */ }
     }
-    await db.from("juego_visitas").insert({ day, visitor, referrer, device });
+    const juego = ["clasico", "creed", "vice"].includes(body.j as string) ? body.j as string : "clasico";
+    const version = body.v === "reyes" ? "reyes" : "nochevieja";
+    await db.from("juego_visitas").insert({ day, visitor, referrer, device, juego, version });
   } else if (body.a === "uvas" || body.a === "reyes") {
     const t = Math.round(Number(body.t));
     if (!(t >= 20 && t <= 86400) || await full("juego_records", 20)) return ok();

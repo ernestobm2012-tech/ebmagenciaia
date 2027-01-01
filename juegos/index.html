@@ -37,7 +37,7 @@ h2{font:italic 900 30px "Arial Black",Lato,sans-serif;text-transform:uppercase;t
 .versiones button:disabled{opacity:.5;cursor:default}
 .versiones small{display:block;font-size:11px;font-weight:700}
 .jugar{display:flex;align-items:center;justify-content:center;min-height:60px;border-radius:16px;font-weight:900;font-size:20px;text-decoration:none;color:#fff;background:linear-gradient(90deg,var(--c),var(--d));text-shadow:0 2px 4px rgba(0,0,0,.45);text-transform:uppercase}
-.copiar{background:none;border:0;color:#b9a8d8;font:inherit;font-size:13px;margin-top:10px;text-decoration:underline;cursor:pointer;min-height:32px}
+.copiar{background:none;border:0;color:#b9a8d8;font:inherit;font-size:13px;margin-top:10px;text-decoration:underline;cursor:pointer;min-height:44px}
 section.ranking{margin-top:28px;background:rgba(30,18,51,.94);border:2px solid #ffd36b;border-radius:22px;padding:18px 14px}
 section.ranking h2{font-size:24px;text-align:center;--c:#ffb020}
 .pestanas{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0 8px}
@@ -69,8 +69,8 @@ footer a{color:#6fe6ff}
       <h2>Chozas Clásico</h2>
       <p>Figuras de bloques, bici y coche. Recoge las 12 uvas antes que nadie.</p>
       <div class="versiones" role="group" aria-label="Versión">
-        <button aria-pressed="true" data-url="../chozas/?v=nochevieja">🍇 Nochevieja</button>
-        <button aria-pressed="false" data-url="../chozas/?v=reyes">🎁 Reyes</button>
+        <button aria-pressed="true" data-texto="Figuras de bloques, bici y coche. Recoge las 12 uvas antes que nadie." data-url="../chozas/?v=nochevieja">🍇 Nochevieja</button>
+        <button aria-pressed="false" data-texto="Figuras de bloques, bici y coche. Encuentra los 12 regalos antes que nadie." data-url="../chozas/?v=reyes">🎁 Reyes</button>
       </div>
       <a class="jugar" href="../chozas/?v=nochevieja">▶ Jugar</a>
       <button class="copiar">Copiar el enlace directo</button>
@@ -81,10 +81,10 @@ footer a{color:#6fe6ff}
     <div class="foto"><img src="img/sombra.webp" width="720" height="720" loading="lazy" alt="Chozas Creed: el encapuchado ante un estandarte"></div>
     <div class="cuerpo">
       <h2>Chozas Creed</h2>
-      <p>Encapuchado, parkour por los tejados y guardias que no deben verte.</p>
+      <p>Encapuchado y parkour por los tejados. Recoge las 12 uvas sin que te vean los guardias.</p>
       <div class="versiones" role="group" aria-label="Versión">
-        <button aria-pressed="true" data-url="../chozas/sombra/?v=nochevieja">🍇 Nochevieja</button>
-        <button aria-pressed="false" data-url="../chozas/sombra/?v=reyes">🎁 Reyes</button>
+        <button aria-pressed="true" data-texto="Encapuchado y parkour por los tejados. Recoge las 12 uvas sin que te vean los guardias." data-url="../chozas/sombra/?v=nochevieja">🍇 Nochevieja</button>
+        <button aria-pressed="false" data-texto="Encapuchado y parkour por los tejados. Encuentra los 12 regalos sin que te vean los guardias." data-url="../chozas/sombra/?v=reyes">🎁 Reyes</button>
       </div>
       <a class="jugar" href="../chozas/sombra/?v=nochevieja">▶ Jugar</a>
       <button class="copiar">Copiar el enlace directo</button>
@@ -95,12 +95,12 @@ footer a{color:#6fe6ff}
     <div class="foto"><img src="img/vice.webp" width="720" height="720" loading="lazy" alt="Chozas Vice: el descapotable al atardecer"></div>
     <div class="cuerpo">
       <h2>Chozas Vice</h2>
-      <p>Atardecer, camisa estampada y descapotable. Misiones, tráfico y la Guardia de Chozas pisándote los talones.</p>
+      <p>Atardecer y descapotable. Recoge las 12 uvas con la Guardia de Chozas pisándote los talones.</p>
       <div class="versiones" role="group" aria-label="Versión">
-        <button aria-pressed="true" data-url="../chozas/vice/">🌴 Paseo libre</button>
-        <button aria-pressed="false" data-url="../chozas/vice/?v=reyes">🎁 Reyes</button>
+        <button aria-pressed="true" data-texto="Atardecer y descapotable. Recoge las 12 uvas con la Guardia de Chozas pisándote los talones." data-url="../chozas/vice/?v=nochevieja">🍇 Nochevieja</button>
+        <button aria-pressed="false" data-texto="Noche estrellada y descapotable. Encuentra los 12 regalos con la Guardia de Chozas pisándote los talones." data-url="../chozas/vice/?v=reyes">🎁 Reyes</button>
       </div>
-      <a class="jugar" href="../chozas/vice/">▶ Jugar</a>
+      <a class="jugar" href="../chozas/vice/?v=nochevieja">▶ Jugar</a>
       <button class="copiar">Copiar el enlace directo</button>
     </div>
   </article>
@@ -127,7 +127,7 @@ footer a{color:#6fe6ff}
 const API = 'https://rhjbpkaesobsbnkvioyh.supabase.co/functions/v1/juego';
 document.querySelectorAll('.tarjeta').forEach(t => {
   const ir = t.querySelector('.jugar'), vers = [...t.querySelectorAll('.versiones button:not(:disabled)')];
-  vers.forEach(b => b.onclick = () => { vers.forEach(o => o.setAttribute('aria-pressed', o === b)); ir.href = b.dataset.url; });
+  vers.forEach(b => b.onclick = () => { vers.forEach(o => o.setAttribute('aria-pressed', o === b)); ir.href = b.dataset.url; t.querySelector('.cuerpo>p').textContent = b.dataset.texto; });
   const c = t.querySelector('.copiar');
   c.onclick = () => {
     const url = ir.href;

@@ -58,7 +58,7 @@ window.FIESTA = (() => {
 
   // ---------- portada ----------
   document.title = 'Reyes · ' + document.title;
-  const menu = $f('menu'), parrafo = menu && menu.querySelector('p');
+  const menu = $f('menu'), parrafo = menu && menu.querySelector('p:not(.ebm)');
   if (parrafo) parrafo.innerHTML = {
     clasico: 'Es la <b>noche de Reyes</b> y <b>12 regalos</b> se han escondido por todo el pueblo. Encuéntralos y vendrán Sus Majestades.',
     creed: '<b>Noche de Reyes.</b> El pueblo duerme con niebla y hay <b>12 regalos</b> escondidos. Encuéntralos y vendrán Sus Majestades.',
@@ -107,7 +107,6 @@ window.FIESTA = (() => {
     scene.background = lin(0x0b1230); scene.fog = new THREE.Fog(lin(0x16204a), 60, 430);
     sol.color.copy(lin(0x9fb4ff)); sol.intensity = 0.9; cielo.color.copy(lin(0x6a7cd0)); cielo.groundColor.copy(lin(0x4a3a50)); cielo.intensity = 0.55;
     estrellasCielo();
-    $f('jugar').addEventListener('click', () => setTimeout(() => window.__vice.misiones.empezar('uvas'), 400));
   }
 
   // ---------- los tres Reyes Magos ----------

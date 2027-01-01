@@ -104,30 +104,40 @@ function demosSection(rows) {
     ], DEMOS));
 }
 
-const GAME_URL = 'https://ebmagenciaia.es/chozas/';
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+const GAMES = [['menu', 'Menú de juegos'], ['clasico', 'Chozas Clásico'], ['creed', 'Chozas Creed'], ['vice', 'Chozas Vice']];
+const MODES = { uvas: 'Clásico', sombra: 'Creed', vice: 'Vice', reyes: 'Clásico (Reyes)', 'reyes-sombra': 'Creed (Reyes)', 'reyes-vice': 'Vice (Reyes)' };
 
 function gameSection(g) {
   const byDay = Object.fromEntries((g.daily || []).map((d) => [d.day, d]));
   const get = (day) => byDay[day] || { visits: 0, people: 0 };
   const days = lastDays(7);
   const max = Math.max(1, ...days.map((d) => get(d).visits));
-  const today = get(madridDay(0));
+  const byGame = Object.fromEntries((g.byGame || []).map((x) => [x.juego, x]));
+  const done = (id) => sum((g.finished || []).filter((f) => ({ clasico: ['uvas', 'reyes'], creed: ['sombra', 'reyes-sombra'], vice: ['vice', 'reyes-vice'] }[id] || []).includes(f.modo)).map((f) => f.total));
+  const people = (id, k) => `${fmtNum(byGame[id]?.[`${k}_p`] || 0)} · ${fmtNum(byGame[id]?.[`${k}_v`] || 0)}`;
   const records = g.records || [];
-  return section('Videojuego de Chozas', 'Solo lo ves tú. Cuenta las visitas al enlace público del juego y guarda a quien coge las 12 uvas.',
-    h('p', { class: 'small' }, 'Enlace para compartir: ', h('a', { href: GAME_URL, target: '_blank', rel: 'noopener' }, GAME_URL)),
+  return section('Videojuegos de Chozas', 'Solo lo ves tú. En cada casilla: personas · visitas. Creed y Vice se cuentan desde el 1 de enero; antes no quedaba registro.',
+    h('p', { class: 'small' }, 'Enlace para compartir: ', h('a', { href: 'https://ebmagenciaia.es/juegos/', target: '_blank', rel: 'noopener' }, 'https://ebmagenciaia.es/juegos/')),
     h('div', { class: 'kpis' },
-      kpi('Visitas hoy', fmtNum(today.visits), `${fmtNum(today.people)} personas`),
-      kpi('Visitas 30 días', fmtNum(sum((g.daily || []).map((d) => d.visits))), `${fmtNum(sum((g.daily || []).map((d) => d.people)))} personas-día`),
-      kpi('Han cogido las 12', fmtNum(records.length), records.length ? `mejor tiempo ${clock(Math.min(...records.map((r) => r.segundos)))}` : 'todavía nadie')),
-    h('h3', {}, 'Quién ha llegado a las 12 uvas'),
+      ...GAMES.map(([id, name]) => kpi(name, fmtNum(byGame[id]?.hoy_p || 0), `personas hoy · ${fmtNum(byGame[id]?.hoy_v || 0)} visitas`))),
     table([
-      { label: 'Nombre', cell: (r) => r.nombre },
+      { label: 'Dónde', primary: true, cell: (r) => r[1] },
+      { label: 'Hoy', num: true, cell: (r) => people(r[0], 'hoy') },
+      { label: '7 días', num: true, cell: (r) => people(r[0], 'sem') },
+      { label: '30 días', num: true, cell: (r) => people(r[0], 'mes') },
+      { label: 'Lo han completado', num: true, cell: (r) => (r[0] === 'menu' ? '—' : fmtNum(done(r[0]))) },
+    ], GAMES),
+    h('h3', { style: 'margin-top:16px' }, 'Quién lo ha completado'),
+    table([
+      { label: 'Nombre', primary: true, cell: (r) => r.nombre },
+      { label: 'Juego', cell: (r) => MODES[r.modo] || r.modo },
       { label: 'Tiempo', num: true, cell: (r) => clock(r.segundos) },
       { label: 'Cuándo', cell: (r) => new Date(r.created_at).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) },
       { label: 'Aparato', cell: (r) => r.device || '' },
     ], records, { empty: 'Todavía nadie.' }),
-    h('h3', { style: 'margin-top:16px' }, 'Visitas por día'),
+    h('h3', { style: 'margin-top:16px' }, 'Visitas a los tres juegos por día'),
     table([
       { label: 'Día', cell: (r) => dayLabel(r) },
       { label: 'Visitas', num: true, cell: (r) => fmtNum(get(r).visits) },

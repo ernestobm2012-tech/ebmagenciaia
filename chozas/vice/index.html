@@ -88,9 +88,19 @@ html,body{background:#2a1430;color:#241630}
 .vice-velo .ranking,#menu .ranking{color:#fff}
 .vice-velo .ranking td{border-color:#ffffff26}
 .vice-velo .ranking tr.yo,#menu .ranking tr.yo{background:#ff2d8a66}
+#mision{top:calc(138px + env(safe-area-inset-top))}
+#busca{top:calc(180px + env(safe-area-inset-top))}
+#aviso{top:calc(290px + env(safe-area-inset-top))}
+#mision button{width:36px;height:36px;font-size:16px}
+/* mientras carga: solo el atardecer y el título, sin cuadro negro ni mandos a medio montar */
+body.cargando #c,body.cargando .pill,body.cargando .btn,body.cargando .arriba,body.cargando #mini,body.cargando #joy{visibility:hidden}
+body.cargando #menu{background:linear-gradient(180deg,#5b2a78,#d9487c 55%,#ffa95c)}
+body.cargando #menu .caja{background:none;border:0;box-shadow:none}
+body.cargando #menu .caja>:not(h1):not(.ebm):not(#jugar){display:none}
+body.cargando #menu button{background:none;opacity:1}
 </style>
 </head>
-<body>
+<body class="vice cargando">
 <canvas id="c"></canvas>
 <div class="pill" id="top">🍇 0/12 · 0:00</div>
 <div class="pill" id="calle" style="opacity:0"></div>
@@ -117,7 +127,7 @@ html,body{background:#2a1430;color:#241630}
 <div class="velo" id="menu"><div class="caja">
   <h1>CHOZAS VICE</h1>
   <p class="ebm">un juego de <b>EBM Agencia IA</b></p>
-  <p>🕹️ Anda con la palanca y pulsa 🚗 para conducir el descapotable.<br>🎯 Elige una misión y sigue los haces de luz.<br>🚓 Si la lías, la Guardia de Chozas te persigue: dales esquinazo.</p>
+  <p>🍇 <b>Es Nochevieja:</b> recoge las 12 uvas en el descapotable antes de 7 minutos.<br>🕹️ Anda con la palanca y pulsa 🚗 para conducir el descapotable.<br>🎯 Sigue los haces de luz. Hay más misiones en 🎯.<br>🚓 Si la lías, la Guardia de Chozas te persigue: dales esquinazo.</p>
   <button id="jugar">Cargando…</button>
   <button class="sec" id="pasear" hidden>Pasear</button>
   <button class="sec" id="branking" hidden>Ranking</button>
@@ -144,15 +154,16 @@ html,body{background:#2a1430;color:#241630}
 <script src="ermita.js?v=1"></script>
 <script src="monumentos.js?v=17"></script>
 <script>window.REGISTRO={uvas(){}};window.MUSICA={arrancar(){},parar(){}};</script>
-<script src="juego.js?v=20"></script>
+<script src="juego.js?v=21"></script>
 <script src="vice/heroe/heroe.js?v=1"></script>
 <script src="vice/anim.js?v=2"></script>
 <script src="vice/coche.js?v=2"></script>
 <script src="vice/vida.js?v=2"></script>
 <script src="vice/trafico.js?v=3"></script>
 <script src="vice/policia.js?v=1"></script>
-<script src="vice/misiones.js?v=3"></script>
-<script src="vice/pueblo.js?v=4"></script>
-<script src="fiesta.js?v=1"></script>
+<script src="vice/misiones.js?v=4"></script>
+<script src="vice/pueblo.js?v=5"></script>
+<script src="fiesta.js?v=2"></script>
+<script src="hud.js?v=1"></script>
 </body>
 </html>

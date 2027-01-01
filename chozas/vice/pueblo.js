@@ -280,13 +280,15 @@
   aparcar();
   let heroe = null, anim = null, pelvisY = 1;
   const boton = $('jugar');
-  boton.disabled = true; boton.textContent = 'Cargando…';
+  const paseo = $('pasear');
+  boton.disabled = true; boton.textContent = 'Cargando…'; paseo.hidden = true;
   cargarHeroe('vice/heroe/', renderer).then(h => {
     heroe = h; anim = crearAnimador(h);
     anim.raiz.updateMatrixWorld(true); pelvisY = h.huesos.pelvis.b.getWorldPosition(new V()).y;
     jugador.add(anim.raiz);
-    boton.disabled = false; boton.textContent = 'Entrar en Chozas Vice';
-  }).catch(e => { console.error(e); boton.textContent = 'No se ha podido cargar. Recarga la página.'; });
+    boton.disabled = false; boton.textContent = 'Buscar las uvas 🍇'; paseo.hidden = false; paseo.textContent = '🌴 Paseo libre';
+    document.body.classList.remove('cargando');
+  }).catch(e => { console.error(e); document.body.classList.remove('cargando'); boton.textContent = 'No se ha podido cargar. Recarga la página.'; });
   const trafico = crearTrafico({ descapotable: nuevoCoche }), mando = trafico.yo;
   let vida = null;
   crearVida(crearAnimador).then(v => vida = v).catch(e => console.error(e));
@@ -327,10 +329,12 @@
   const pon = (texto, seg) => avisar(texto, seg);
   const policia = crearPolicia({ trafico, aPlaza, penaliza: n => misiones.penaliza(n), pon });
   const misiones = crearMisiones({ trafico, policia, pon, volante: () => volante });
-  boton.onclick = () => {
+  const entrar = () => {
     empezar('paseo'); volante = false; cambio = null; trafico.parar(); aparcar(); policia.limpiar(); misiones.reiniciar(); $('bcoche').classList.remove('on');
     avisar('Acércate al descapotable y pulsa 🚗. En 🎯 tienes las misiones.', 5);
   };
+  boton.onclick = () => { entrar(); misiones.empezar('uvas'); };   // directo a las 12 uvas (en Reyes, los regalos)
+  paseo.onclick = entrar;
   marcador = misiones.marcador;
   marcador();
 
@@ -344,8 +348,9 @@
   renderer.render = (esc, c) => {
     const ahora = performance.now(), dt = Math.max(0.001, Math.min(0.05, (ahora - antes_) / 1000)); antes_ = ahora; t += dt;
     const p = jugador.position;
-    const andando = modo !== 'menu' && $('notas').hidden && $('grande').style.display !== 'flex' && !misiones.ocupado;
-    if (volante) {
+    const mapa = $('grande').style.display === 'flex';
+    const andando = modo !== 'menu' && $('notas').hidden && !mapa && !misiones.ocupado;
+    if (volante && !mapa) {
       // mandos: arriba gas, abajo freno, lados girar
       const T = (a_, b_) => (teclas[a_] || teclas[b_]) ? 1 : 0;
       let gx = joy.x + T('d', 'arrowright') - T('a', 'arrowleft'), gy = joy.y + T('s', 'arrowdown') - T('w', 'arrowup');
@@ -392,7 +397,7 @@
     }
     if (modo !== 'menu') {
       if (vida) vida.actualizar(dt, p.x, p.z, volante ? Math.abs(mando.v) : vel, volante);
-      trafico.actualizar(dt, p.x, p.z, volante, vida ? vida.gente : []);
+      if (!mapa) trafico.actualizar(dt, p.x, p.z, volante, vida ? vida.gente : []);
       if (andando) {
         policia.actualizar(dt, { x: p.x, z: p.z, coche: volante }, c, vida ? vida.gente : []);
         misiones.actualizar(dt, p.x, p.z, volante ? Math.abs(mando.v) : vel);

@@ -978,23 +978,41 @@ function mini() {
   }
   flecha(g, 118, 118, 13);
 }
-function mapaGrande() {
+function mapaGrande(encima) {
   const cv = $('grande').querySelector('canvas'), g = cv.getContext('2d'), L = 1500, z = 900 / L, x0 = -700, z0 = -720;
   g.fillStyle = '#d9caa3'; g.fillRect(0, 0, 900, 900);
   g.drawImage(plano, (X0 - x0) * z, (Z0 - z0) * z, 1800 * z, 1300 * z);
-  g.font = '800 17px system-ui,sans-serif'; g.textAlign = 'center';
-  const puestos = [];
+  const ocupados = [], sitios_ = [];
   for (const u of uvas) {
     if (modo === 'juego' && u.cogida) continue;
     const x = (u.s.x - x0) * z, y = (u.s.z - z0) * z;
     punto(g, x, y, 9, modo === 'juego' ? '#6fae1f' : '#8a3b22');
-    const w = g.measureText(u.s.nombre).width / 2 + 4, tx = Math.max(w, Math.min(900 - w, x));
-    let ty = y - 14;
-    for (let i = 0; i < 4 && puestos.some(q => Math.abs(q.x - tx) < q.w + w && Math.abs(q.y - ty) < 19); i++) ty = y + (i % 2 ? -34 - i * 8 : 28 + i * 8);
-    puestos.push({ x: tx, y: ty, w });
-    g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(u.s.nombre, tx, ty); g.fillStyle = '#1d2a33'; g.fillText(u.s.nombre, tx, ty);
+    ocupados.push([x - 15, y - 15, x + 15, y + 15]); sitios_.push([x, y, u.s.nombre]);
   }
-  flecha(g, (jugador.position.x - x0) * z, (jugador.position.z - z0) * z, 17);
+  const yox = (jugador.position.x - x0) * z, yoy = (jugador.position.z - z0) * z;
+  flecha(g, yox, yoy, 17); ocupados.push([yox - 16, yoy - 16, yox + 16, yoy + 16]);
+  if (typeof encima === 'function') encima(g, ocupados);   // lo que añada cada juego (y sitio que ocupa)
+  // cada nombre, en el primer hueco libre alrededor de su punto; si queda lejos, con una rayita
+  g.font = '800 19px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const [x, y, nombre] of sitios_) {
+    const w = g.measureText(nombre).width / 2 + 7, h = 13;
+    let mejor = null;
+    for (let r = 0; r < 7 && !mejor; r++) {
+      const d = 27 + r * 24, l = w + 17 + r * 24;
+      for (const [dx, dy] of [[0, -d], [0, d], [l, 0], [-l, 0], [l, -d], [-l, -d], [l, d], [-l, d]]) {
+        const tx = Math.max(w, Math.min(900 - w, x + dx)), ty = Math.max(h, Math.min(900 - h, y + dy));
+        if (!ocupados.some(q => tx - w < q[2] && tx + w > q[0] && ty - h < q[3] && ty + h > q[1])) { mejor = [tx, ty]; break; }
+      }
+    }
+    const [tx, ty] = mejor || [x, y - 27];
+    ocupados.push([tx - w, ty - h, tx + w, ty + h]);
+    if (Math.hypot(tx - x, ty - y) > 34 && Math.abs(ty - y) + Math.max(0, Math.abs(tx - x) - w) > 34) {
+      g.beginPath(); g.moveTo(x, y); g.lineTo(Math.max(tx - w, Math.min(tx + w, x)), Math.max(ty - h, Math.min(ty + h, y))); g.strokeStyle = '#1d2a33'; g.lineWidth = 2; g.stroke();
+    }
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(tx - w, ty - h, w * 2, h * 2);
+    g.fillStyle = '#1d2a33'; g.fillText(nombre, tx, ty + 1);
+  }
+  g.textBaseline = 'alphabetic';
   $('grande').style.display = 'flex';
 }
 $('bmapa').onclick = mapaGrande;

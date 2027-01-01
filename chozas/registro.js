@@ -35,7 +35,6 @@ const REGISTRO = (() => {
   const verRanking = document.getElementById('branking');
   verRanking.hidden = !publicado;
   verRanking.onclick = () => ranking(document.getElementById('ranking'));
-  if (activo()) enviar({ a: 'visita', r: document.referrer }).catch(() => {});
   return {
     uvas(segundos) {
       const caja = document.getElementById('marca');

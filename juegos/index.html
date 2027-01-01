@@ -109,7 +109,7 @@ footer a{color:#6fe6ff}
 <section class="ranking" aria-live="polite">
   <h2>🏆 Ranking de la semana</h2>
   <div class="pestanas" id="juegos">
-    <button aria-pressed="true" data-j="clasico">Clásico</button><button aria-pressed="false" data-j="sombra">Creed</button><button aria-pressed="false" data-j="vice">Vice</button>
+    <button aria-pressed="true" data-j="vice">Vice</button><button aria-pressed="false" data-j="clasico">Clásico</button><button aria-pressed="false" data-j="sombra">Creed</button>
   </div>
   <div class="pestanas dos" id="fiestas">
     <button aria-pressed="true" data-f="nochevieja">Nochevieja</button><button aria-pressed="false" data-f="reyes">Reyes</button>
@@ -135,7 +135,7 @@ document.querySelectorAll('.tarjeta').forEach(t => {
     navigator.clipboard.writeText(url).then(() => c.textContent = 'Enlace copiado ✓', () => c.textContent = url);
   };
 });
-let juego = 'clasico', fiesta = 'nochevieja';
+let juego = 'vice', fiesta = 'nochevieja';
 const guardado = {};
 const reloj = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
 const lista = document.getElementById('lista');

@@ -5,6 +5,7 @@
 //   {a:"ranking"}   -> {top:[{id,nombre,segundos}], total}   (público: los 20 más rápidos)
 //   {a:"sombra", t, p, x} -> {id}   (las 12 uvas en modo sombra: segundos, puntos y veces pillado)
 //   {a:"ranking", m:"sombra"} -> los 20 mejores de esta semana (más puntos y, a igualdad, menos tiempo)
+//   {a:"ranking", s:true}      -> como el primero, pero solo de esta semana (menú de juegos)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -29,7 +30,7 @@ Deno.serve(async (req) => {
   const ua = req.headers.get("user-agent") ?? "";
   if (!ua || BOT.test(ua)) return ok();
 
-  let body: { a?: unknown; r?: unknown; t?: unknown; id?: unknown; n?: unknown; m?: unknown; p?: unknown; x?: unknown } = {};
+  let body: { a?: unknown; r?: unknown; t?: unknown; id?: unknown; n?: unknown; m?: unknown; s?: unknown; p?: unknown; x?: unknown } = {};
   try { body = JSON.parse((await req.text()).slice(0, 2000)); } catch { return ok(); }
 
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
@@ -41,11 +42,12 @@ Deno.serve(async (req) => {
 
   if (body.a === "ranking") {
     let q = db.from("juego_records").select("id, nombre, segundos, puntos", { count: "exact" }).eq("modo", body.m === "sombra" ? "sombra" : "uvas");
-    if (body.m === "sombra") {
+    if (body.m === "sombra" || body.s === true) {
       const lunes = new Date(`${day}T00:00:00Z`);
       lunes.setUTCDate(lunes.getUTCDate() - (lunes.getUTCDay() + 6) % 7);
-      q = q.gte("day", lunes.toISOString().slice(0, 10)).order("puntos", { ascending: false });
+      q = q.gte("day", lunes.toISOString().slice(0, 10));
     }
+    if (body.m === "sombra") q = q.order("puntos", { ascending: false });
     const { data, count } = await q.order("segundos").order("created_at").limit(20);
     return new Response(JSON.stringify({ top: data ?? [], total: count ?? 0 }), { headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
   }

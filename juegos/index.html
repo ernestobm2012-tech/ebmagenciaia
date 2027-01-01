@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Juegos de Chozas · EBM Agencia IA</title>
+<meta name="description" content="Tres videojuegos en 3D ambientados en Chozas de Canales. Gratis, en el navegador del móvil.">
+<meta property="og:title" content="Juegos de Chozas">
+<meta property="og:description" content="Tres juegos en el pueblo: clásico, sombra y Vice. De EBM Agencia IA.">
+<meta property="og:image" content="https://ebmagenciaia.es/juegos/img/vice.webp">
+<meta name="theme-color" content="#1a0f2e">
+<link rel="icon" href="../assets/favicon-96.png">
+<link rel="stylesheet" href="../css/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Lato,system-ui,sans-serif;background:#140b24;color:#fff;min-height:100vh}
+.fondo{position:fixed;inset:0;background:url(img/fondo.webp) center top/cover;z-index:-2}
+.fondo:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,12,55,.25),rgba(22,10,40,.82) 38%,#140b24 85%)}
+main{max-width:1040px;margin:0 auto;padding:18px 14px calc(30px + env(safe-area-inset-bottom))}
+header{text-align:center;padding:10px 0 22px}
+.logo{display:inline-flex;background:#fff;border-radius:16px;padding:9px 18px;box-shadow:0 0 26px rgba(255,45,138,.7)}
+.logo img{height:46px;width:auto;display:block}
+h1{font:italic 900 clamp(40px,12vw,76px)/.98 "Arial Black",Lato,sans-serif;margin-top:16px;text-transform:uppercase;letter-spacing:-1px;text-shadow:0 0 22px #ff2d8a,0 4px 0 #4a1240}
+header p{margin-top:10px;font-size:17px;color:#ffe3b0;font-weight:700;text-shadow:0 2px 6px #000}
+.tarjetas{display:grid;gap:18px}
+@media(min-width:820px){.tarjetas{grid-template-columns:repeat(3,1fr)}}
+.tarjeta{background:#1e1233;border:2px solid var(--c);border-radius:22px;overflow:hidden;box-shadow:0 0 22px -6px var(--c);display:flex;flex-direction:column;scroll-margin-top:12px}
+.foto{position:relative;aspect-ratio:1/.82;overflow:hidden}
+.foto img{width:100%;height:100%;object-fit:cover;display:block}
+.foto:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,#1e1233)}
+.cuerpo{padding:0 16px 18px;margin-top:-38px;position:relative;display:flex;flex-direction:column;flex:1}
+h2{font:italic 900 30px "Arial Black",Lato,sans-serif;text-transform:uppercase;text-shadow:0 0 12px var(--c),0 2px 4px #000}
+.cuerpo>p{font-size:16px;line-height:1.4;color:#e4d8f5;margin:6px 0 14px;flex:1}
+.versiones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.versiones button{font:inherit;font-weight:900;font-size:15px;min-height:52px;border-radius:14px;border:2px solid #4b3a6b;background:#2a1c45;color:#cbbde6;cursor:pointer}
+.versiones button[aria-pressed=true]{border-color:#ffd36b;background:#ffd36b;color:#2a1604}
+.versiones button:disabled{opacity:.5;cursor:default}
+.versiones small{display:block;font-size:11px;font-weight:700}
+.jugar{display:flex;align-items:center;justify-content:center;min-height:60px;border-radius:16px;font-weight:900;font-size:20px;text-decoration:none;color:#fff;background:linear-gradient(90deg,var(--c),var(--d));text-shadow:0 2px 4px rgba(0,0,0,.45);text-transform:uppercase}
+.copiar{background:none;border:0;color:#b9a8d8;font:inherit;font-size:13px;margin-top:10px;text-decoration:underline;cursor:pointer;min-height:32px}
+section.ranking{margin-top:28px;background:rgba(30,18,51,.94);border:2px solid #ffd36b;border-radius:22px;padding:18px 14px}
+section.ranking h2{font-size:24px;text-align:center;--c:#ffb020}
+.pestanas{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0 8px}
+.pestanas.dos{grid-template-columns:1fr 1fr;margin-top:0}
+.pestanas button{font:inherit;font-weight:900;min-height:46px;border-radius:12px;border:2px solid #4b3a6b;background:#2a1c45;color:#cbbde6;cursor:pointer}
+.pestanas button[aria-pressed=true]{background:#ff2d8a;border-color:#ff2d8a;color:#fff}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+td{padding:9px 6px;border-bottom:1px solid #3a2a58;font-size:15px}
+td:first-child{width:36px;text-align:center;font-weight:900}
+td:last-child{text-align:right;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vacio{text-align:center;color:#cbbde6;padding:18px 6px;font-size:15px}
+footer{text-align:center;margin-top:26px;font-size:13px;color:#b9a8d8;line-height:2}
+footer a{color:#6fe6ff}
+</style>
+</head>
+<body>
+<div class="fondo"></div>
+<main>
+<header>
+  <a class="logo" href="../"><img src="../assets/logo-ebm.webp" alt="EBM Agencia IA"></a>
+  <h1>Juegos de Chozas</h1>
+  <p>Tres formas de recorrer Chozas de Canales</p>
+</header>
+
+<div class="tarjetas">
+  <article class="tarjeta" id="clasico" style="--c:#4fbf3a;--d:#1f8f6a">
+    <div class="foto"><img src="img/clasico.webp" width="720" height="720" alt="Chozas Clásico: la plaza con un racimo de uvas"></div>
+    <div class="cuerpo">
+      <h2>Chozas Clásico</h2>
+      <p>Figuras de bloques, bici y coche. Recoge las 12 uvas antes que nadie.</p>
+      <div class="versiones" role="group" aria-label="Versión">
+        <button aria-pressed="true" data-url="../chozas/?v=nochevieja">🍇 Nochevieja</button>
+        <button disabled>🎁 Reyes<small>muy pronto</small></button>
+      </div>
+      <a class="jugar" href="../chozas/?v=nochevieja">▶ Jugar</a>
+      <button class="copiar">Copiar el enlace directo</button>
+    </div>
+  </article>
+
+  <article class="tarjeta" id="sombra" style="--c:#c8323c;--d:#7a1f2b">
+    <div class="foto"><img src="img/sombra.webp" width="720" height="720" loading="lazy" alt="Chozas Sombra: el encapuchado ante un estandarte"></div>
+    <div class="cuerpo">
+      <h2>Chozas Sombra</h2>
+      <p>Encapuchado, parkour por los tejados y guardias que no deben verte.</p>
+      <div class="versiones" role="group" aria-label="Versión">
+        <button aria-pressed="true" data-url="../chozas/sombra/?v=nochevieja">🍇 Nochevieja</button>
+        <button disabled>🎁 Reyes<small>muy pronto</small></button>
+      </div>
+      <a class="jugar" href="../chozas/sombra/?v=nochevieja">▶ Jugar</a>
+      <button class="copiar">Copiar el enlace directo</button>
+    </div>
+  </article>
+
+  <article class="tarjeta" id="vice" style="--c:#ff2d8a;--d:#ff8a3d">
+    <div class="foto"><img src="img/vice.webp" width="720" height="720" loading="lazy" alt="Chozas Vice: el descapotable al atardecer"></div>
+    <div class="cuerpo">
+      <h2>Chozas Vice</h2>
+      <p>Atardecer, camisa estampada y descapotable. Pueblo libre; las misiones están en camino.</p>
+      <div class="versiones" role="group" aria-label="Versión">
+        <button aria-pressed="true" data-url="../chozas/vice/">🌴 Paseo libre</button>
+        <button disabled>🍇 🎁 Fiestas<small>muy pronto</small></button>
+      </div>
+      <a class="jugar" href="../chozas/vice/">▶ Jugar</a>
+      <button class="copiar">Copiar el enlace directo</button>
+    </div>
+  </article>
+</div>
+
+<section class="ranking" aria-live="polite">
+  <h2>🏆 Ranking de la semana</h2>
+  <div class="pestanas" id="juegos">
+    <button aria-pressed="true" data-j="clasico">Clásico</button><button aria-pressed="false" data-j="sombra">Sombra</button><button aria-pressed="false" data-j="vice">Vice</button>
+  </div>
+  <div class="pestanas dos" id="fiestas">
+    <button aria-pressed="true" data-f="nochevieja">Nochevieja</button><button aria-pressed="false" data-f="reyes">Reyes</button>
+  </div>
+  <div id="lista"></div>
+</section>
+
+<footer>
+  Un proyecto de <a href="../">EBM Agencia IA</a> · <a href="https://instagram.com/ebmagenciaia" rel="noopener">@ebmagenciaia</a><br>
+  <a href="../privacidad.html">Privacidad</a> · El nombre que pongas en el ranking lo ve todo el mundo<br>
+  Calles © OpenStreetMap y Overture · Casas © Catastro · IGN
+</footer>
+</main>
+<script>
+const API = 'https://rhjbpkaesobsbnkvioyh.supabase.co/functions/v1/juego';
+document.querySelectorAll('.tarjeta').forEach(t => {
+  const ir = t.querySelector('.jugar'), vers = [...t.querySelectorAll('.versiones button:not(:disabled)')];
+  vers.forEach(b => b.onclick = () => { vers.forEach(o => o.setAttribute('aria-pressed', o === b)); ir.href = b.dataset.url; });
+  const c = t.querySelector('.copiar');
+  c.onclick = () => {
+    const url = ir.href;
+    if (navigator.share) return navigator.share({ title: t.querySelector('h2').textContent, url }).catch(() => {});
+    navigator.clipboard.writeText(url).then(() => c.textContent = 'Enlace copiado ✓', () => c.textContent = url);
+  };
+});
+let juego = 'clasico', fiesta = 'nochevieja';
+const guardado = {};
+const reloj = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
+const lista = document.getElementById('lista');
+const aviso = t => { lista.innerHTML = ''; const p = document.createElement('p'); p.className = 'vacio'; p.textContent = t; lista.appendChild(p); };
+function pinta() {
+  if (juego === 'vice') return aviso('El ranking de Vice llega con sus misiones.');
+  if (fiesta === 'reyes') return aviso('La versión de Reyes llega muy pronto.');
+  const j = juego;
+  aviso('Cargando…');
+  guardado[j] = guardado[j] || fetch(API, { method: 'POST', body: JSON.stringify({ a: 'ranking', s: true, m: j === 'sombra' ? 'sombra' : 'uvas' }) }).then(r => { if (!r.ok) throw 0; return r.json(); });
+  guardado[j].then(({ top }) => {
+    if (j !== juego || fiesta !== 'nochevieja') return;
+    if (!top.length) return aviso('Esta semana todavía no hay tiempos. ¡Estrena el ranking!');
+    const tabla = document.createElement('table');
+    top.slice(0, 10).forEach((x, i) => {
+      const f = tabla.insertRow();
+      [['🥇', '🥈', '🥉'][i] || i + 1, x.nombre || 'Anónimo', (j === 'sombra' ? `${x.puntos} pts · ` : '') + reloj(x.segundos)].forEach(v => f.insertCell().textContent = v);
+    });
+    lista.innerHTML = ''; lista.appendChild(tabla);
+  }).catch(() => { delete guardado[j]; if (j === juego) aviso('No se ha podido cargar el ranking.'); });
+}
+for (const [id, clave, pon] of [['juegos', 'j', v => juego = v], ['fiestas', 'f', v => fiesta = v]]) {
+  const bs = [...document.querySelectorAll(`#${id} button`)];
+  bs.forEach(b => b.onclick = () => { bs.forEach(o => o.setAttribute('aria-pressed', o === b)); pon(b.dataset[clave]); pinta(); });
+}
+pinta();
+</script>
+<script src="../js/track.js" defer></script>
+</body>
+</html>

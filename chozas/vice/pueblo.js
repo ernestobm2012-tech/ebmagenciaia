@@ -247,6 +247,20 @@
     if (![-3, -1.5, 0, 1.5, 3].some(d => ocupado(x + d, z) || ocupado(x, z + d))) { valla(x, z, Math.atan2(8 - x, -66 - z)); break; }
   }
 
+  // más publicidad por el pueblo: la web y el Instagram, en neón
+  [[55, 90, 'EBM', 'ebmagenciaia.es'], [-140, 430, 'EBM', '@ebmagenciaia'], [-380, 480, 'EBM', 'AGENCIA IA'], [240, 90, 'EBM', '@ebmagenciaia'], [-220, 225, 'EBM', 'ebmagenciaia.es'], [-340, 90, 'EBM', 'AGENCIA IA'], [-80, 300, 'EBM', '@ebmagenciaia'], [140, -40, 'EBM', 'ebmagenciaia.es'], [-40, -118, 'INSTAGRAM', '@ebmagenciaia'], [62, -12, 'EBM', '@ebmagenciaia']].forEach(([x, z, a, b], i) => {
+    let mejor = null, m = 60;
+    for (const e of edificios) {
+      if (Math.abs(e.cx - x) > 80 || Math.abs(e.cz - z) > 80 || e.h < 5) continue;
+      for (const c of e.caras || []) {
+        if (!c || !c.calle || c.propia || c.L < 4.4 || c.base > 0.2 || (c.tiendas && c.tiendas.length)) continue;
+        const cx = c.p[0] + c.ux * c.L / 2, cz = c.p[1] + c.uz * c.L / 2, d = Math.hypot(cx - x, cz - z);
+        if (d < m && !ocupado(cx + c.ox * 2, cz + c.oz * 2)) { m = d; mejor = { cx, cz, ox: c.ox, oz: c.oz }; }
+      }
+    }
+    if (mejor) colgar(mejor.cx, mejor.cz, mejor.ox, mejor.oz, 3.9, a, COLORES[i % 5], 3.8, b);
+  });
+
   // ---------- fuera lo del juego de las uvas ----------
   for (const v of vecinos) v.g.visible = false;
   moverVecinos = () => {};

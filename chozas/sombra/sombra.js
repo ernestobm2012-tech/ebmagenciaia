@@ -3,6 +3,7 @@
 // Se carga después de juego.js y no cambia el juego de las uvas.
 (() => {
   ponerNoche(true);
+  camera.near = 0.3; camera.updateProjectionMatrix();
   const al = (a, b, k) => a + (b - a) * Math.min(1, k);
   const lienzoT = (w, h, f, repetir) => {
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; f(cv.getContext('2d'), w, h);
@@ -93,6 +94,30 @@
     const [[cx, cz], [dx, dz]] = e.r, lado = (px, pz, qx, qz, rx, rz) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px);
     return lado(ax, az_, bx, bz, cx, cz) * lado(ax, az_, bx, bz, dx, dz) < 0 && lado(cx, cz, dx, dz, ax, az_) * lado(cx, cz, dx, dz, bx, bz) < 0;
   });
+  // ¿este punto está dentro de una pared, una casa o bajo el suelo? (para la cámara)
+  const AIRE = 0.32;
+  const aTramo = (x, z, ax, az_, bx, bz) => {
+    const dx = bx - ax, dz = bz - az_, s = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az_) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(x - ax - dx * s, z - az_ - dz * s);
+  };
+  const tapado = (x, y, z) => {
+    const g = RELIEVE(x, z);
+    if (y < g + 0.9 && y < PISO(x, z) + AIRE) return true;
+    return cerca(x, z).some(e => {
+      if (x < e.x0 - AIRE || x > e.x1 + AIRE || z < e.z0 - AIRE || z > e.z1 + AIRE) return false;
+      if (e.r.length === 2) return y < g + 2.15 + AIRE && aTramo(x, z, ...e.r[0], ...e.r[1]) < AIRE;
+      if (!e.h) return false;
+      // la iglesia y el ayuntamiento llevan encima su tejado
+      const techo = g + cima(e, x, z) + (e.tipo === 1 ? (e.h > 20 ? 0.5 : 3.6) : e.tipo === 2 ? 2.8 : AIRE);
+      return y < techo && (dentroDe(e.r, x, z) || e.r.some(([ax, az_], i) => aTramo(x, z, ax, az_, ...e.r[(i + 1) % e.r.length]) < AIRE));
+    });
+  };
+  // cuánto se puede ir de «a» hacia «b» sin tocar nada (0 a 1)
+  const hueco_ = (a, b) => {
+    const n = Math.max(1, Math.ceil(a.distanceTo(b) / 0.25));
+    for (let i = 1; i <= n; i++) { const k = i / n; if (tapado(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k)) return (i - 1) / n; }
+    return 1;
+  };
   let alt = 0, vy = 0, pared = null, sinPared = 9, maxCaida = 0, quiereSaltar = false, trepando = false, agarrado = false, tope = 0;
   const pos = jugador.position;
   // la iglesia y el ayuntamiento van dibujados aparte: de momento no se trepan (se atravesarían)
@@ -235,6 +260,7 @@
     return { y: r, col };
   }
   let trepa = null;
+  const DUR = 0.75;   // lo que se tarda en subir el alero
   const MIEMBROS = [['mano', 'l', 1], ['pie', 'r', -1], ['mano', 'r', -1], ['pie', 'l', 1]];
   const bajoDe = (l, v) => { let r = l[0]; for (const y of l) if (y <= v) r = y; return r; };
   function agarrar(dt) {
@@ -360,7 +386,7 @@
     if (preso < 0) return;
     const antes = preso; preso += dt;
     if (antes < 1.1 && preso >= 1.1) {              // a oscuras, de vuelta a la plaza
-      window.__sombra.poner(inicio[0], inicio[1], 0); camAng = jugador.rotation.y = rumboIni; camLista = false; agacha(false); vida.reinicia(6);
+      window.__sombra.poner(inicio[0], inicio[1], 0); camAng = jugador.rotation.y = rumboIni; camAlto = 0; mirar.id = null; camLista = false; dCam = 5.4; hCam = 2.9; mCam = 1.45; agacha(false); vida.reinicia(6);
     }
     if (preso >= 1.9) { preso = -1; negro.classList.remove('on'); }
   }
@@ -397,8 +423,8 @@
   // ---------- lo que pasa en cada fotograma (justo antes de dibujar) ----------
   const pinta = renderer.render.bind(renderer);
   let antes_ = performance.now(), t = 0, fase_ = 0, ux = pos.x, uz = pos.z, vel = 0, aire = 0, rueda = -1, corona = null, pisaba = true;
-  const cam = new THREE.Vector3(), ojo = new THREE.Vector3(), mira = new THREE.Vector3(), foco = new THREE.Vector3();
-  let camLista = false, dCam = 5.4, hCam = 2.9, mCam = 1.45, dLibre = 5.4, yLibre = 2.9, temblor = 0, zancada = 0, ultimaCampana = -99;
+  const cam = new THREE.Vector3(), prueba = new THREE.Vector3(), ojo = new THREE.Vector3(), mira = new THREE.Vector3(), foco = new THREE.Vector3();
+  let camLista = false, dCam = 5.4, hCam = 2.9, mCam = 1.45, dLibre = 5.4, yLibre = 0, temblor = 0, zancada = 0, ultimaCampana = -99;
   // líneas de velocidad en los bordes al correr a tope
   const veloc = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'veloc' }));
   {
@@ -428,9 +454,10 @@
     const debajo = Math.max(calle_, apoyo(pos.x, pos.z, alt + 0.2));
     trepando = false;
     if (corona) {                                                  // subiendo el alero
-      corona.t += dt; const k = Math.min(1, corona.t / 0.5);
-      alt = corona.alt + (corona.fin - corona.alt) * Math.min(1, k * 1.5);
-      const av = Math.max(0, k - 0.3) / 0.7; pos.x = corona.x - corona.ox * 1.05 * av; pos.z = corona.z - corona.oz * 1.05 * av;
+      corona.t += dt; const k = Math.min(1, corona.t / DUR);
+      const sube = Math.min(1, k / 0.6), av = Math.max(0, k - 0.6) / 0.4, arriba = corona.fin + 0.12;
+      alt = corona.alt + (arriba - corona.alt) * sube * sube * (3 - 2 * sube) - 0.12 * av;
+      pos.x = corona.x - corona.ox * 1.05 * av; pos.z = corona.z - corona.oz * 1.05 * av;
       jugador.rotation.y = Math.atan2(-corona.ox, -corona.oz);
       vy = 0; maxCaida = alt; agarrado = false;
       if (k >= 1) {
@@ -439,9 +466,9 @@
       }
     } else if (sinPared < 0.12 && empuja && modo !== 'menu' && !coger) {   // empujando contra una pared: arriba
       trepando = agarrado = true; vy = 0; alt += 2.7 * dt; maxCaida = alt; agacha(false);
-      if (pared && alt >= tope - 0.45) {                            // arriba del todo
+      if (pared && alt >= tope - 1.75) {                            // las manos llegan al borde
         const x = pos.x - pared.ox * 1.05, z = pos.z - pared.oz * 1.05;
-        corona = { t: 0, x: pos.x, z: pos.z, ox: pared.ox, oz: pared.oz, alt, fin: Math.max(tope, apoyo(x, z, tope + 0.5)) };
+        corona = { t: 0, x: pos.x, z: pos.z, ox: pared.ox, oz: pared.oz, alt, borde: RELIEVE(pared.mx, pared.mz) + tope, fin: Math.max(tope, apoyo(x, z, tope + 0.5)) };
         agarrado = false; sinPared = 9;
       }
     } else if (agarrado && !empuja && alt > debajo + 0.1) {       // quieto, colgado
@@ -487,7 +514,7 @@
       const estado_ = corona ? 'coronar' : agarrado && pared ? 'trepar' : rueda >= 0 ? 'voltereta' : !enSuelo && aire > 0.08 ? 'salto'
         : sigilo ? (vel > 0.35 ? 'sigilo' : 'agachado') : vel > 3.2 ? 'correr' : vel > 0.35 ? 'andar' : 'quieto';
       fase_ += dt * (estado_ === 'correr' ? 5.6 + vel * 0.9 : estado_ === 'sigilo' ? 3.6 + vel * 1.2 : 3.4 + vel * 1.6);
-      const p = { estado: estado_, t, fase: fase_, vy, suelo: enSuelo && rueda < 0, k: corona ? Math.min(1, corona.t / 0.5) : Math.max(0, rueda) };
+      const p = { estado: estado_, t, fase: fase_, vy, suelo: enSuelo && rueda < 0, k: corona ? Math.min(1, corona.t / DUR) : Math.max(0, rueda) };
       // pegado a la pared al trepar
       anim.raiz.position.z = al(anim.raiz.position.z, estado_ === 'trepar' ? 0.2 : 0, dt * 10);
       if (estado_ === 'trepar') {
@@ -497,6 +524,14 @@
         p.manos = {}; p.pies = {};
         for (const [tipo, l] of MIEMBROS) (tipo === 'mano' ? p.manos : p.pies)[l] = anim.cuerpo.worldToLocal(trepa.m[tipo + l].mundo.clone());
         p.balanceo = (trepa.m.manol.y - trepa.m.manor.y) * 0.18;
+      } else if (corona && p.k < 0.75) {                          // las dos manos agarradas al borde
+        trepa = null; jugador.rotation.y = Math.atan2(-corona.ox, -corona.oz);
+        jugador.updateMatrixWorld(true);
+        p.manos = {};
+        for (const [l, s_] of [['l', 1], ['r', -1]]) {
+          const bx = corona.x - corona.ox * 0.52 - corona.oz * 0.24 * s_, bz = corona.z - corona.oz * 0.52 + corona.ox * 0.24 * s_;
+          p.manos[l] = anim.cuerpo.worldToLocal(new THREE.Vector3(bx, corona.borde + 0.04, bz));
+        }
       } else { trepa = null; if (coger) { jugador.updateMatrixWorld(true); const u = coger.u.m.position; p.coger = { k: coger.t / 0.65, punto: anim.cuerpo.worldToLocal(new THREE.Vector3(u.x, u.y + 0.35, u.z)) }; } }
       anim.actualiza(dt, p);
       // pisadas: una por cada zancada de la animación
@@ -527,25 +562,29 @@
       hCam = al(hCam, colgado ? 2.2 : tejado ? 3.9 : sigilo ? 2.4 : 2.9, dt * 2.6);
       mCam = al(mCam, colgado ? 1.3 : tejado ? 1.05 : sigilo ? 1.1 : 1.45, dt * 3);
       const ry = pos.y, sx = Math.sin(camAng), sz = Math.cos(camAng);
-      let y = ry + hCam + camAlto * 0.8, d = dCam;
-      for (let k = 0.8; k <= dCam; k += 0.4) {
-        const x = pos.x - sx * k, z = pos.z - sz * k, muro = RELIEVE(x, z) + (macizo(x, z) ? 8 : apoyo(x, z, 99));
-        if (alt < 2 && cruzaTapia(x + sx * 0.4, z + sz * 0.4, x, z)) { d = Math.max(2, k - 0.65); y = Math.max(y, ry + 3.4); break; }
-        if (muro > RELIEVE(x, z) + 0.5 && muro + 0.5 > ry + 1.8 + (y - ry - 1.8) * k / dCam) {
-          if (k < 2.6) y = Math.max(y, muro + 2.2); else { d = Math.max(2.4, k - 0.5); break; }
-        }
-      }
-      if (!camLista) { dLibre = d; yLibre = y - ry; }
-      dLibre = al(dLibre, d, dt * (d < dLibre ? 9 : 2.2));          // se acerca deprisa y se aleja despacio
-      yLibre = al(yLibre, y - ry, dt * (y - ry > yLibre ? 7 : 2.5));
-      cam.set(pos.x - sx * dLibre, Math.max(ry + yLibre, suelo_ + 1.6), pos.z - sz * dLibre);
       foco.set(pos.x, ry + mCam, pos.z);
       if (centro.dentro(pos.x, pos.z)) {                              // en el pasaje del centro comercial manda su cámara, bajo el techo
         if (!camLista || ojo.distanceTo(c.position) > 5) ojo.copy(c.position); else ojo.lerp(c.position, 1 - Math.exp(-dt * 10));
-        mira.copy(foco); dLibre = 4; yLibre = 2.5;
+        mira.copy(foco); dLibre = 4; yLibre = 0;
+      } else {
+        // si detrás no hay sitio, se sube hasta que lo haya
+        const alto_ = hCam + camAlto * 0.8, destino = extra => prueba.set(pos.x - sx * dCam, ry + alto_ + extra, pos.z - sz * dCam);
+        let extra = 0, mejor = -1;
+        for (const e of [0, 1.3, 2.8, 5, 8]) {
+          const f = hueco_(foco, destino(e));
+          if (f > mejor + 0.02) { mejor = f; extra = e; }
+          if (f * dCam >= 3.4) { extra = e; break; }
+        }
+        yLibre = camLista ? al(yLibre, extra, dt * 3.5) : extra;
+        const d = hueco_(foco, destino(yLibre)) * dCam;
+        if (!camLista) dLibre = d;
+        dLibre = Math.min(d, al(dLibre, d, dt * 2.2));                // se acerca al momento y se aleja despacio
+        cam.copy(foco).lerp(destino(yLibre), dLibre / dCam);
+        if (!camLista) { ojo.copy(cam); mira.copy(foco); }
+        else { ojo.lerp(cam, 1 - Math.exp(-dt * 9)); mira.lerp(foco, 1 - Math.exp(-dt * 14)); }
+        const libre_ = hueco_(foco, ojo);                             // y el suavizado tampoco puede cortar una esquina
+        if (libre_ < 1) ojo.copy(foco).lerp(prueba.copy(ojo), libre_);
       }
-      else if (!camLista) { ojo.copy(cam); mira.copy(foco); }
-      else { ojo.lerp(cam, 1 - Math.exp(-dt * 9)); mira.lerp(foco, 1 - Math.exp(-dt * 14)); }
       camLista = true;
       c.position.copy(ojo);
       c.position.x += Math.cos(camAng) * temblor * 0.5 * Math.sin(t * 41);
@@ -593,5 +632,5 @@
   };
   document.getElementById('jugar').onclick = document.getElementById('otra').onclick = comenzar;
   marcador = () => rotulo_();
-  window.__sombra = { vida, final_, get estado() { return { crono, puntos: puntos_, ganado, pillajes, preso, alt, agarrado, trepando, tope, vel, sigilo, rueda, corona: !!corona, cogidas: cogidas_, autos, temblor }; }, son, farolas, focos: estado, get anim() { return anim; }, poner: (x, z, a) => { pos.x = ux = x; pos.z = uz = z; alt = maxCaida = a; vy = 0; agarrado = false; corona = null; sinPared = 9; }, agacha, saltar: () => { quiereSaltar = true; } };
+  window.__sombra = { vida, final_, tapado, get estado() { return { crono, puntos: puntos_, ganado, pillajes, preso, alt, agarrado, trepando, tope, vel, sigilo, rueda, corona: !!corona, cogidas: cogidas_, autos, temblor }; }, son, farolas, focos: estado, get anim() { return anim; }, poner: (x, z, a) => { pos.x = ux = x; pos.z = uz = z; alt = maxCaida = a; vy = 0; agarrado = false; corona = null; sinPared = 9; }, agacha, saltar: () => { quiereSaltar = true; } };
 })();

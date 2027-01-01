@@ -90,6 +90,10 @@ function crearAnimador(heroe) {
       tronco(0.2 + 0.65 * Math.sin(k * Math.PI));
       brazo('l', 1, 2.5 - 2.6 * k, 0.5 + Math.sin(k * Math.PI), 0.25); brazo('r', -1, 2.5 - 2.6 * k, 0.5 + Math.sin(k * Math.PI), 0.25);
       pierna('l', 1, 1.7 - 1.6 * k, 2.1 - 2 * k, 0.15, k); pierna('r', -1, 0.1 + 0.9 * Math.sin(k * Math.PI), 0.3 + 1.3 * Math.sin(k * Math.PI), 0.08, k);
+      if (p.manos) for (const [l, s] of LADOS) {
+        alcanza('upperarm_' + l, 'lowerarm_' + l, p.manos[l], L.brazo, L.ante, [s * 1, -0.3, -0.4]);
+        pon('hand_' + l, [s * 0.05, 0.2, 1]);
+      }
     },
     // trepar: manos y pies en los puntos que le llegan (ya en el espacio del cuerpo)
     trepar(p) {

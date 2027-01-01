@@ -178,27 +178,8 @@
   }
   const velo = document.createElement('div'); velo.id = 'sombraVelo'; document.body.appendChild(velo);
 
-  // ---------- sonido: viento y campana ----------
-  let son = null, campana = 25;
-  function sonido() {
-    if (son) return;
-    try {
-      son = new (window.AudioContext || window.webkitAudioContext)();
-      const n = son.sampleRate * 4, b = son.createBuffer(1, n, son.sampleRate), d = b.getChannelData(0);
-      let v = 0; for (let i = 0; i < n; i++) { v = v * 0.985 + (Math.random() * 2 - 1) * 0.015; d[i] = v * 5; }
-      const f = son.createBufferSource(); f.buffer = b; f.loop = true;
-      const filtro = son.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = 420;
-      const g = son.createGain(); g.gain.value = 0.13;
-      const o = son.createOscillator(), go = son.createGain(); o.frequency.value = 0.09; go.gain.value = 190; o.connect(go).connect(filtro.frequency); o.start();
-      f.connect(filtro).connect(g).connect(son.destination); f.start();
-    } catch (e) {}
-  }
-  function tono(f, dur, vol, cuando = 0, tipo = 'sine') {
-    if (!son) return;
-    const o = son.createOscillator(), g = son.createGain(), t = son.currentTime + cuando;
-    o.type = tipo; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(son.destination); o.start(t); o.stop(t + dur);
-  }
+  // ---------- sonido ----------
+  const son = crearSonidos(), tono = son.tono;
 
   // ---------- agarres: las repisas, dinteles, balcones y cornisas que dibuja el pueblo ----------
   function repisas(w) {
@@ -245,7 +226,7 @@
       const rel = m.y - h;
       if (m.k >= 1 && (mano ? rel < 1.45 || rel > 2.45 : rel < -0.08 || rel > 0.85) && libre(tipo)) {
         const y = bajoDe(R, h + (mano ? 2.28 : 0.68));
-        if (Math.abs(y - m.y) > 0.05) { m.de = m.y; m.y = y; m.k = 0; }
+        if (Math.abs(y - m.y) > 0.05) { m.de = m.y; m.y = y; m.k = 0; son.agarre(); }
       }
       m.k = Math.min(1, m.k + dt / 0.17);
       const y = m.de + (m.y - m.de) * m.k, fuera = (mano ? 0.07 : 0.12) + 0.13 * Math.sin(m.k * Math.PI);
@@ -316,7 +297,7 @@
     if (!c.hecho && c.t > 0.3) {
       c.hecho = true; cogidas_++; rotulo_();
       const p = c.u.m.position; estallido(p.x, p.y + 0.4, p.z); c.u.m.visible = false;
-      [784, 988, 1175, 1568].forEach((f, i) => tono(f, 0.5, 0.09, i * 0.07, 'triangle'));
+      son.uva();
       avisar(`🍇 ${c.u.s.nombre} (${cogidas_}/12)`);
     }
     if (c.t > 0.65) coger = null;
@@ -325,8 +306,21 @@
   // ---------- lo que pasa en cada fotograma (justo antes de dibujar) ----------
   const pinta = renderer.render.bind(renderer);
   let antes_ = performance.now(), t = 0, fase_ = 0, ux = pos.x, uz = pos.z, vel = 0, aire = 0, rueda = -1, corona = null, pisaba = true;
-  const cam = new THREE.Vector3();
-  let camLista = false;
+  const cam = new THREE.Vector3(), ojo = new THREE.Vector3(), mira = new THREE.Vector3(), foco = new THREE.Vector3();
+  let camLista = false, dCam = 5.4, hCam = 2.9, mCam = 1.45, dLibre = 5.4, yLibre = 2.9, temblor = 0, zancada = 0, ultimaCampana = -99;
+  // líneas de velocidad en los bordes al correr a tope
+  const veloc = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'veloc' }));
+  {
+    const cv = document.createElement('canvas'); cv.width = 360; cv.height = 720;
+    const g = cv.getContext('2d'); g.lineCap = 'round';
+    for (let i = 0; i < 120; i++) {
+      const a = az() * 6.283, r = 0.66 + az() * 0.3, l = 0.08 + az() * 0.16, x = Math.cos(a), y = Math.sin(a);
+      const x0 = 180 + x * 250 * r, y0 = 360 + y * 500 * r, x1 = 180 + x * 250 * (r + l), y1 = 360 + y * 500 * (r + l);
+      const d = g.createLinearGradient(x0, y0, x1, y1); d.addColorStop(0, 'rgba(215,230,255,0)'); d.addColorStop(1, 'rgba(215,230,255,.85)');
+      g.strokeStyle = d; g.lineWidth = 1 + az() * 2.2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    }
+    veloc.style.backgroundImage = `url(${cv.toDataURL()})`;
+  }
   const fps = /[?&]fps/.test(location.search) ? document.body.appendChild(Object.assign(document.createElement('div'), { className: 'pill' })) : null;
   if (fps) fps.style.cssText = 'left:50%;transform:translateX(-50%);bottom:8px;font-size:12px';
   let cuadros = 0, desde_ = performance.now();
@@ -344,7 +338,11 @@
       alt = corona.alt + (corona.fin - corona.alt) * Math.min(1, k * 1.5);
       const av = Math.max(0, k - 0.3) / 0.7; pos.x = corona.x - corona.ox * 1.05 * av; pos.z = corona.z - corona.oz * 1.05 * av;
       jugador.rotation.y = Math.atan2(-corona.ox, -corona.oz);
-      vy = 0; maxCaida = alt; agarrado = false; if (k >= 1) corona = null;
+      vy = 0; maxCaida = alt; agarrado = false;
+      if (k >= 1) {
+        if (corona.fin > 2.6 && t - ultimaCampana > 20) { ultimaCampana = t; son.campana(); avisar('🔔 ¡Arriba!', 2); }
+        corona = null;
+      }
     } else if (sinPared < 0.12 && empuja && modo !== 'menu' && !coger) {   // empujando contra una pared: arriba
       trepando = agarrado = true; vy = 0; alt += 2.7 * dt; maxCaida = alt; agacha(false);
       if (pared && alt >= tope - 0.45) {                            // arriba del todo
@@ -368,7 +366,12 @@
       if (alt <= debajo) {
         const caida = maxCaida - debajo, enPaja = carros.some(([x, z]) => Math.hypot(x - pos.x, z - pos.z) < 2.2);
         if (caida > 5) { avisar(enPaja ? '🌾 ¡Salto de fe!' : '💥 ¡Menudo golpe!', 2.5); tono(enPaja ? 180 : 70, 0.35, 0.2, 0, 'triangle'); }
-        if (aire > 0.35 && (caida > 2.2 || vel > 3.5) && !(enPaja && caida > 5)) { rueda = 0; tono(110, 0.25, 0.12, 0, 'triangle'); }
+        if (aire > 0.35 && (caida > 2.2 || vel > 3.5) && !(enPaja && caida > 5)) rueda = 0;
+        if (aire > 0.2) son.golpe(debajo > 2, Math.max(0.25, Math.min(1, caida / 4)));
+        if (aire > 0.35 && caida > 2.2) {                           // salto alto: tiembla la cámara y vibra el móvil
+          temblor = Math.min(0.3, 0.07 + caida * 0.035);
+          try { navigator.vibrate && navigator.vibrate(enPaja ? 20 : Math.min(70, 20 + caida * 8 | 0)); } catch (e) {}
+        }
         alt = debajo; vy = 0; maxCaida = alt;
       }
     }
@@ -402,23 +405,60 @@
         p.balanceo = (trepa.m.manol.y - trepa.m.manor.y) * 0.18;
       } else { trepa = null; if (coger) { jugador.updateMatrixWorld(true); const u = coger.u.m.position; p.coger = { k: coger.t / 0.65, punto: anim.cuerpo.worldToLocal(new THREE.Vector3(u.x, u.y + 0.35, u.z)) }; } }
       anim.actualiza(dt, p);
+      // pisadas: una por cada zancada de la animación
+      const z = Math.floor((fase_ - Math.PI / 2) / Math.PI);
+      if (z !== zancada) {
+        zancada = z;
+        if (modo !== 'menu' && enSuelo && (estado_ === 'andar' || estado_ === 'correr' || estado_ === 'sigilo'))
+          son.paso(alt > 2, estado_ === 'correr' ? 1 : estado_ === 'andar' ? 0.65 : 0.22);
+      }
       heroe.viento(t, agarrado ? 0.12 : !enSuelo ? 0.9 : vel > 3.2 ? 0.75 : vel > 0.35 ? 0.25 : 0.06);
     }
 
-    // cámara propia: sube con él y no se mete en las casas
+    // cámara propia: suave, cerca al trepar, lejos por los tejados y sin meterse en las casas
+    son.ambiente(alt, vel);
+    temblor *= Math.exp(-dt * 7);
+    const deprisa = modo !== 'menu' && !sigilo && !agarrado && vel > 5.2;
     if (modo !== 'menu') {
-      const ry = pos.y, sx = Math.sin(camAng), sz = Math.cos(camAng), dist = 5.4;
-      let y = ry + 2.9 + camAlto * 0.8, d = dist;
-      for (let k = 0.8; k <= dist; k += 0.4) {
+      const colgado = agarrado || !!corona, tejado = !colgado && alt > 2.2;
+      // trepando y empujando recto, la cámara se coloca a la espalda
+      const recto = (joy.y < -0.3 && Math.abs(joy.x) < 0.45) || teclas.w || teclas.arrowup;
+      if (colgado && pared && mirar.id === null && recto) {
+        const obj = Math.atan2(-pared.ox, -pared.oz);
+        camAng += Math.atan2(Math.sin(obj - camAng), Math.cos(obj - camAng)) * Math.min(1, dt * 2.2);
+      }
+      dCam = al(dCam, (colgado ? 4 : tejado ? 7.4 : sigilo ? 4.5 : 5.4) + (deprisa ? 0.5 : 0), dt * 2.4);
+      hCam = al(hCam, colgado ? 2.2 : tejado ? 3.9 : sigilo ? 2.4 : 2.9, dt * 2.6);
+      mCam = al(mCam, colgado ? 1.3 : tejado ? 1.05 : sigilo ? 1.1 : 1.45, dt * 3);
+      const ry = pos.y, sx = Math.sin(camAng), sz = Math.cos(camAng);
+      let y = ry + hCam + camAlto * 0.8, d = dCam;
+      for (let k = 0.8; k <= dCam; k += 0.4) {
         const x = pos.x - sx * k, z = pos.z - sz * k, muro = RELIEVE(x, z) + apoyo(x, z, 99);
-        if (muro > RELIEVE(x, z) + 0.5 && muro + 0.5 > ry + 1.8 + (y - ry - 1.8) * k / dist) {
+        if (muro > RELIEVE(x, z) + 0.5 && muro + 0.5 > ry + 1.8 + (y - ry - 1.8) * k / dCam) {
           if (k < 2.6) y = Math.max(y, muro + 2.2); else { d = Math.max(2.4, k - 0.5); break; }
         }
       }
-      cam.set(pos.x - sx * d, Math.max(y - (sigilo ? 0.5 : 0), suelo_ + 1.6), pos.z - sz * d);
-      if (!camLista) { c.position.copy(cam); camLista = true; } else c.position.lerp(cam, Math.min(1, dt * 8));
-      c.lookAt(pos.x, ry + (sigilo ? 1.1 : 1.45), pos.z);
+      if (!camLista) { dLibre = d; yLibre = y - ry; }
+      dLibre = al(dLibre, d, dt * (d < dLibre ? 9 : 2.2));          // se acerca deprisa y se aleja despacio
+      yLibre = al(yLibre, y - ry, dt * (y - ry > yLibre ? 7 : 2.5));
+      cam.set(pos.x - sx * dLibre, Math.max(ry + yLibre, suelo_ + 1.6), pos.z - sz * dLibre);
+      foco.set(pos.x, ry + mCam, pos.z);
+      if (centro.dentro(pos.x, pos.z) && alt < 2) ojo.copy(c.position);   // en el pasaje del centro comercial manda su cámara
+      else if (!camLista) { ojo.copy(cam); mira.copy(foco); }
+      else { ojo.lerp(cam, 1 - Math.exp(-dt * 9)); mira.lerp(foco, 1 - Math.exp(-dt * 14)); }
+      camLista = true;
+      c.position.copy(ojo);
+      c.position.x += Math.cos(camAng) * temblor * 0.5 * Math.sin(t * 41);
+      c.position.z -= Math.sin(camAng) * temblor * 0.5 * Math.sin(t * 41);
+      c.position.y += temblor * Math.sin(t * 57);
+      c.lookAt(mira);
     } else camLista = false;
+    // sensación de velocidad: se abre el objetivo y aparecen líneas
+    const fov = al(c.fov, deprisa ? 70 : 62, dt * 4);
+    if (Math.abs(fov - c.fov) > 0.02) { c.fov = fov; c.updateProjectionMatrix(); }
+    const ve = deprisa ? Math.min(0.55, (vel - 5.2) * 0.5) : 0;
+    veloc.style.opacity = ve.toFixed(2);
+    if (ve) veloc.style.transform = `scale(${(1 + (t * 3.2 % 1) * 0.09).toFixed(3)})`;
 
     // farolas: parpadean al acercarse y se funden
     farolas.forEach(([x, z], i) => {
@@ -436,7 +476,6 @@
       j.s.position.set(x, RELIEVE(x, z) + j.y, z);
       j.s.material.opacity = Math.min(0.75, Math.max(0, (Math.hypot(x - c.position.x, z - c.position.z) - 5) / 12));
     }
-    if (modo !== 'menu' && (campana -= dt) <= 0) { campana = 45 + Math.random() * 30; for (let i = 0; i < 3; i++) { tono(196, 3, 0.16, i * 1.9, 'triangle'); tono(466, 1.8, 0.05, i * 1.9); } }
     if (window.__cam) { const [a, d, h, m] = window.__cam, g = jugador.rotation.y + a; c.position.set(pos.x + Math.sin(g) * d, pos.y + h, pos.z + Math.cos(g) * d); c.lookAt(pos.x, pos.y + m, pos.z); }
     pinta(esc, c);
     if (fps && (cuadros++, ahora - desde_ > 1000)) { fps.textContent = `${Math.round(cuadros * 1000 / (ahora - desde_))} fps · ${renderer.info.render.calls} llamadas · ${Math.round(renderer.info.render.triangles / 1000)}k triángulos`; cuadros = 0; desde_ = ahora; }
@@ -445,11 +484,11 @@
   // ---------- inicio ----------
   document.getElementById('jugar').onclick = () => {
     if (!anim) return;
-    sonido(); empezar('paseo'); alt = vy = 0; cogidas_ = 0; coger = null; agacha(false);
+    son.arrancar(); empezar('paseo'); alt = vy = 0; cogidas_ = 0; coger = null; agacha(false);
     for (const u of uvas) { u.cogida = false; u.m.visible = true; u.m.children[u.m.children.length - 1].visible = true; }
     rotulo_();
     avisar('Empuja contra una pared para trepar. ⤴️ salta, 🥷 agacha.', 6);
   };
   marcador = () => rotulo_();
-  window.__sombra = { get estado() { return { alt, agarrado, trepando, tope, vel, sigilo, rueda, corona: !!corona, cogidas: cogidas_, autos }; }, farolas, focos: estado, get anim() { return anim; }, poner: (x, z, a) => { pos.x = ux = x; pos.z = uz = z; alt = maxCaida = a; vy = 0; }, agacha, saltar: () => { quiereSaltar = true; } };
+  window.__sombra = { get estado() { return { alt, agarrado, trepando, tope, vel, sigilo, rueda, corona: !!corona, cogidas: cogidas_, autos, temblor }; }, son, farolas, focos: estado, get anim() { return anim; }, poner: (x, z, a) => { pos.x = ux = x; pos.z = uz = z; alt = maxCaida = a; vy = 0; agarrado = false; corona = null; sinPared = 9; }, agacha, saltar: () => { quiereSaltar = true; } };
 })();

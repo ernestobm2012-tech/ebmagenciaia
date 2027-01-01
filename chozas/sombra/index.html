@@ -57,6 +57,7 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 #bsigilo.on{background:#6b7fb8;border-color:#fff}
 .caja button:disabled{opacity:.6}
 #bbici,#bcoche,#baerea,#bnoche,#bnota,#bmusica{display:none}
+#veloc{position:fixed;inset:0;pointer-events:none;background-size:100% 100%;opacity:0}
 #sombraVelo{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 45%,rgba(2,5,12,.75) 100%)}
 .caja{background:#14171f;color:#e9e2d0;border:1px solid #8a6a2f}.caja h1{color:#d9b565}.caja small{color:#8b8f9c}
 </style>
@@ -89,6 +90,7 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
   <h1>Chozas de Canales<br>Modo sombra</h1>
   <p>El pueblo de noche, con niebla. Las farolas se funden a tu paso.</p>
   <p>Camina <b>contra una pared</b> para trepar. Con <b>⤴️</b> saltas o te sueltas; con <b>🥷</b> te agachas. Coge las uvas.</p>
+  <p>🔊 Sube el volumen del móvil.</p>
   <button id="jugar">Entrar 🗡️</button>
   <button id="pasear" hidden></button><button id="branking" hidden></button><div id="ranking"></div>
   <small>Calles: © OpenStreetMap y Overture Maps (ODbL). Casas: © D. G. del Catastro. Cuestas: MDT05 © IGN (CC BY 4.0).</small>
@@ -111,8 +113,9 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 <script src="monumentos.js?v=17"></script>
 <script>window.REGISTRO={uvas(){}};window.MUSICA={arrancar(){},parar(){}};</script>
 <script src="juego.js?v=17"></script>
-<script src="sombra/heroe/heroe.js?v=18"></script>
-<script src="sombra/anim.js?v=18"></script>
-<script src="sombra/sombra.js?v=18"></script>
+<script src="sombra/heroe/heroe.js?v=19"></script>
+<script src="sombra/anim.js?v=19"></script>
+<script src="sombra/sonidos.js?v=19"></script>
+<script src="sombra/sombra.js?v=19"></script>
 </body>
 </html>

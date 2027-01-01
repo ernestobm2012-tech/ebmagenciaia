@@ -10,6 +10,7 @@
 //   Reyes (?v=reyes): {a:"reyes"|"reyes-sombra"|"reyes-vice"} como uvas, sombra y vice; su ranking con m igual, de la semana
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = {
@@ -24,6 +25,31 @@ async function hmac(data: string) {
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+// Aviso al móvil de los administradores cada vez que alguien completa un juego (suscripciones del panel).
+const JUEGOS: Record<string, string> = { uvas: "Las uvas", reyes: "Las uvas · Reyes", sombra: "Chozas Creed", "reyes-sombra": "Chozas Creed · Reyes", vice: "Chozas Vice", "reyes-vice": "Chozas Vice · Reyes" };
+async function avisa(id: string, modo: string, segundos: number) {
+  try {
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
+    const cuenta = () => db.from("juego_records").select("id", { count: "exact", head: true });
+    const [{ data: keys }, { data: admins }, { count: total }, { count: hoy }] = await Promise.all([
+      db.from("push_config").select("public_key, private_key").eq("id", 1).maybeSingle(),
+      db.from("profiles").select("id").eq("role", "admin"), cuenta(), cuenta().eq("day", day),
+    ]);
+    if (!keys || !admins?.length) return 0;
+    const { data: subs } = await db.from("push_subscriptions").select("endpoint, p256dh, auth").in("user_id", admins.map((a) => a.id));
+    webpush.setVapidDetails(Deno.env.get("VAPID_CONTACT") ?? "mailto:info@ebmagenciaia.es", keys.public_key, keys.private_key);
+    const text = JSON.stringify({
+      title: "🎉 Otra persona ha terminado el juego",
+      body: `${JUEGOS[modo] ?? modo} · ${modo.startsWith("reyes") ? "12 regalos" : "12 uvas"} en ${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")} · hoy ${hoy ?? 0}, en total ${total ?? 0}`,
+      url: "https://ebmagenciaia.es/admin/#/estadisticas", tag: `juego:${id}`,
+    });
+    const res = await Promise.allSettled((subs ?? []).map((x) => webpush.sendNotification({ endpoint: x.endpoint, keys: { p256dh: x.p256dh, auth: x.auth } }, text, { TTL: 86_400, urgency: "high" })));
+    return res.filter((x) => x.status === "fulfilled").length;
+  } catch { return 0; } // el aviso nunca debe estropear el ranking
+}
+// deno-lint-ignore no-explicit-any
+const despues = (p: Promise<unknown>) => (globalThis as any).EdgeRuntime?.waitUntil(p);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -71,16 +97,19 @@ Deno.serve(async (req) => {
     const t = Math.round(Number(body.t));
     if (!(t >= 20 && t <= 86400) || await full("juego_records", 20)) return ok();
     const { data } = await db.from("juego_records").insert({ day, visitor, segundos: t, device, modo: body.a }).select("id").single();
+    if (data) despues(avisa(data.id, body.a as string, t));
     return new Response(JSON.stringify({ id: data?.id }), { headers: { ...CORS, "Content-Type": "application/json" } });
   } else if (body.a === "sombra" || body.a === "reyes-sombra") {
     const t = Math.round(Number(body.t)), p = Number(body.p), x = Math.round(Number(body.x)) || 0;
     if (!(t >= 60 && t <= 86400 && p >= 1200 && p <= 1800 && p % 50 === 0 && x >= 0 && x <= 999) || await full("juego_records", 20)) return ok();
     const { data } = await db.from("juego_records").insert({ day, visitor, segundos: t, device, modo: body.a, puntos: p, pillajes: x }).select("id").single();
+    if (data) despues(avisa(data.id, body.a as string, t));
     return new Response(JSON.stringify({ id: data?.id }), { headers: { ...CORS, "Content-Type": "application/json" } });
   } else if (body.a === "vice" || body.a === "reyes-vice") {
     const t = Math.round(Number(body.t)), p = Math.round(Number(body.p)) || 0;
     if (!(t >= 60 && t <= 420 && p >= 0 && p <= 20000) || await full("juego_records", 20)) return ok();
     const { data } = await db.from("juego_records").insert({ day, visitor, segundos: t, device, modo: body.a, puntos: p }).select("id").single();
+    if (data) despues(avisa(data.id, body.a as string, t));
     return new Response(JSON.stringify({ id: data?.id }), { headers: { ...CORS, "Content-Type": "application/json" } });
   } else if (body.a === "nombre" && typeof body.id === "string" && typeof body.n === "string") {
     const nombre = body.n.replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 24);

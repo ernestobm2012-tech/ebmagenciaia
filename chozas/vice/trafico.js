@@ -83,7 +83,7 @@ function crearTrafico({ descapotable }) {
     c.x = c.a.x + dx / L * c.d - dz / L * f; c.z = c.a.z + dz / L * c.d + dx / L * f;
   }
   // aparcados, pegados al bordillo
-  const aparcados = [];
+  const aparcados = [], extra = [];
   {
     const l = tramos_.filter(t => t.L > 14 && Math.hypot(t.mx, t.mz) < 600);
     l.sort((p, q) => Math.hypot(p.mx, p.mz) - Math.hypot(q.mx, q.mz));
@@ -176,7 +176,7 @@ function crearTrafico({ descapotable }) {
         m.x += ex; m.z += ez;
         if (contra > 0) { m.vx += nx * contra * 1.2; m.vz += nz * contra * 1.2; if (contra > 3.5) choque(contra, -(-nx * -fz + -nz * fx) * 0.9, lz * 1.25, ahora); }
       }
-      for (const o of [...aparcados, ...moviles]) {
+      for (const o of [...aparcados, ...moviles, ...extra]) {
         if (!o.g.visible) continue;
         const dx = m.x - o.x, dz = m.z - o.z; if (dx * dx + dz * dz > 30) continue;
         for (const a of [1.4, -1.4]) for (const b of [1.4, -1.4]) {
@@ -184,7 +184,7 @@ function crearTrafico({ descapotable }) {
           if (d > 1.9 || d < 0.01) continue;
           const nx = ex / d, nz = ez / d, contra = -(m.vx * nx + m.vz * nz);
           m.x += nx * (1.9 - d); m.z += nz * (1.9 - d);
-          if (contra > 0) { m.vx += nx * contra * 1.35; m.vz += nz * contra * 1.35; if (contra > 2.5) choque(contra, -(-nx * -fz + -nz * fx) * 0.9, a * 1.4, ahora); if (o.v !== undefined) o.v = 0; }
+          if (contra > 0) { m.vx += nx * contra * 1.35; m.vz += nz * contra * 1.35; if (contra > 2.5) { m.golpesCoche = (m.golpesCoche || 0) + 1; choque(contra, -(-nx * -fz + -nz * fx) * 0.9, a * 1.4, ahora); } if (o.v !== undefined) o.v = 0; }
         }
       }
     }
@@ -193,7 +193,7 @@ function crearTrafico({ descapotable }) {
   }
 
   return {
-    yo: yo_, conducir, colocarCoche, aparcados, moviles, paso,
+    yo: yo_, conducir, colocarCoche, aparcados, moviles, paso, extra, kit: { casco, junta }, nodos: [...nodos.values()].filter(n => n.sal.length),
     parar() { yo_.vx = yo_.vz = yo_.v = yo_.derrape = yo_.giro = yo_.gas = 0; },
     actualizar(dt, jx, jz, enCoche_, personas) {
       sonar();

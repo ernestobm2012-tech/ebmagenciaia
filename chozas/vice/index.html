@@ -7,7 +7,6 @@
 <meta property="og:title" content="Chozas Vice">
 <meta property="og:description" content="El pueblo al atardecer. Un juego de EBM Agencia IA.">
 <title>Chozas Vice · EBM Agencia IA</title>
-<meta name="claude:search" content="Videojuego 3D en el navegador ambientado en Chozas de Canales (Toledo), con las calles y edificios reales del pueblo. Recorres el pueblo a pie o en bici y recoges las 12 uvas antes de las campanadas.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -61,7 +60,34 @@ html,body{background:#2a1430;color:#241630}
 #menu button:disabled{opacity:.6}
 #menu small{color:#b9a8d0}#menu a{color:#16e0ff}
 #top{background:#160c24e0;color:#fff;font-style:italic;font-weight:900;border:2px solid #ff2d8a}
-#bnoche,#bnota,#bmusica,#bbici{display:none}
+#bnoche,#bnota,#bbici{display:none}
+#bmisiones{top:calc(110px + env(safe-area-inset-top))}
+#bmusica{top:calc(164px + env(safe-area-inset-top))}
+#aviso{top:calc(232px + env(safe-area-inset-top));max-width:74vw;background:rgba(22,12,36,.9);color:#fff}
+#mision{position:fixed;left:50%;transform:translateX(-50%);top:calc(100px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;white-space:nowrap;background:#160c24e8;color:#fff;border:2px solid #ffc93c;border-radius:999px;padding:3px 5px 3px 12px;font-weight:800;font-size:13px;max-width:66vw}
+#mision span{overflow:hidden;text-overflow:ellipsis}
+#mision button{border:0;border-radius:50%;width:24px;height:24px;background:#ffffff26;color:#fff;font-weight:800}
+#busca{position:fixed;left:50%;transform:translateX(-50%);top:calc(140px + env(safe-area-inset-top));width:min(66vw,300px);text-align:center;background:#0b1236ee;color:#fff;border:2px solid #3b82ff;border-radius:16px;padding:6px 10px 9px;box-shadow:0 0 18px rgba(47,123,255,.7)}
+#busca.peligro{border-color:#ff3b3b;box-shadow:0 0 22px rgba(255,59,59,.9)}
+#estrellas{font-size:26px;letter-spacing:6px;color:#ffd23f;line-height:1.1}
+#queHacer{font-size:12px;font-weight:700;margin-bottom:5px}
+#busca .barra{height:6px;border-radius:4px;background:#ffffff2e;overflow:hidden}
+#busca .barra i{display:block;height:100%;width:0;background:#36d17c}
+#busca.peligro .barra i{background:#ff3b3b}
+#pillado{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,rgba(20,60,200,.72),rgba(10,10,40,.85),rgba(20,60,200,.72));color:#fff;text-align:center;font-size:56px}
+#pillado b{display:block;font-size:30px;font-style:italic;margin:8px 0}
+#pillado span{font-size:16px}
+.vice-velo .caja{background:rgba(22,12,36,.96);color:#fff;border:2px solid #ff2d8a}
+.vice-velo .caja h1{color:#fff;font:italic 900 26px "Arial Black",Arial,sans-serif}
+.vice-velo button{background:linear-gradient(90deg,#ff2d8a,#ff8a3d)}
+.vice-velo button.sec{background:#ffffff1f;color:#fff}
+.vice-velo .mis{text-align:left;background:#ffffff14;border:1px solid #ffffff30}
+.vice-velo .mis span{display:block;font-size:13px;font-weight:500;color:#d9cdea;margin-top:3px}
+.vice-velo .logo{width:130px;background:#fff;border-radius:12px;padding:6px 10px;margin-bottom:10px}
+.vice-velo .grande{font-size:54px;font-weight:900;font-style:italic;margin:2px 0;color:#ffd36b}
+.vice-velo .ranking,#menu .ranking{color:#fff}
+.vice-velo .ranking td{border-color:#ffffff26}
+.vice-velo .ranking tr.yo,#menu .ranking tr.yo{background:#ff2d8a66}
 </style>
 </head>
 <body>
@@ -91,7 +117,7 @@ html,body{background:#2a1430;color:#241630}
 <div class="velo" id="menu"><div class="caja">
   <h1>CHOZAS VICE</h1>
   <p class="ebm">un juego de <b>EBM Agencia IA</b></p>
-  <p>Atardecer en Chozas de Canales. Anda con la palanca, arrastra para mirar y pulsa 🚗 para subir al descapotable. Hay tráfico: conduce con ojo.</p>
+  <p>🕹️ Anda con la palanca y pulsa 🚗 para conducir el descapotable.<br>🎯 Elige una misión y sigue los haces de luz.<br>🚓 Si la lías, la Guardia de Chozas te persigue: dales esquinazo.</p>
   <button id="jugar">Cargando…</button>
   <button class="sec" id="pasear" hidden>Pasear</button>
   <button class="sec" id="branking" hidden>Ranking</button>
@@ -121,7 +147,9 @@ html,body{background:#2a1430;color:#241630}
 <script src="vice/anim.js?v=2"></script>
 <script src="vice/coche.js?v=2"></script>
 <script src="vice/vida.js?v=2"></script>
-<script src="vice/trafico.js?v=2"></script>
-<script src="vice/pueblo.js?v=3"></script>
+<script src="vice/trafico.js?v=3"></script>
+<script src="vice/policia.js?v=1"></script>
+<script src="vice/misiones.js?v=1"></script>
+<script src="vice/pueblo.js?v=4"></script>
 </body>
 </html>

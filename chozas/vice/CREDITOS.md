@@ -27,3 +27,5 @@ El cielo, los neones y los carteles de EBM están hechos por código. De ambient
 
 - Vecinos (`vice/gente/`): misma malla humana de MakeHuman (CC0, paquete `anny`), aligerada y vestida con código propio.
 - Coches, terrazas, bancos y sonidos: hechos con código propio (WebAudio, sin muestras).
+
+- Guardia de Chozas (cuerpo de policía inventado, sin escudos ni nombres reales), sirena y música de la radio: hechos con código propio.

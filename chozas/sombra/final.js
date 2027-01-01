@@ -1,5 +1,5 @@
 'use strict';
-// Modo sombra: pantalla de victoria, ranking de la semana y tarjeta para compartir con el logo de EBM.
+// Chozas Creed (antes «modo sombra»): pantalla de victoria, ranking de la semana y tarjeta para compartir con el logo de EBM.
 function crearFinal() {
   const URL_ = 'https://rhjbpkaesobsbnkvioyh.supabase.co/functions/v1/juego';
   const $f = id => document.getElementById(id);
@@ -42,13 +42,13 @@ function crearFinal() {
       g.drawImage(logo, 540 - w / 2, 110, w, h);
     } else texto('EBM Agencia IA', 220, 90, '#fff');
     texto('Chozas de Canales', 490, 84, '#d9b565');
-    texto('Modo sombra', 560, 48, '#e9e2d0', 600);
+    texto('Chozas Creed', 560, 48, '#e9e2d0', 600);
     texto('🍇 Las 12 uvas en', 700, 50, '#e9e2d0', 600);
     texto(tiempo(datos.segundos), 880, 200, '#fff', 900);
     texto(`⭐ ${datos.puntos} puntos`, 990, 70, '#d9b565');
     texto(datos.pillajes ? `La guardia me pilló ${datos.pillajes} ${datos.pillajes === 1 ? 'vez' : 'veces'}` : 'Sin que me pillara la guardia ni una vez', 1070, 40, '#b9c2d6', 600);
     texto('¿Me ganas? ebmagenciaia.es/chozas/sombra', 1240, 42, '#fff', 700);
-    return new Promise(ok => cv.toBlob(b => ok(b && new File([b], 'chozas-sombra.png', { type: 'image/png' })), 'image/png'));
+    return new Promise(ok => cv.toBlob(b => ok(b && new File([b], 'chozas-creed.png', { type: 'image/png' })), 'image/png'));
   }
   $f('compartir').onclick = async () => {
     if (!datos) return;

@@ -6,7 +6,7 @@
 <title>Juegos de Chozas · EBM Agencia IA</title>
 <meta name="description" content="Tres videojuegos en 3D ambientados en Chozas de Canales. Gratis, en el navegador del móvil.">
 <meta property="og:title" content="Juegos de Chozas">
-<meta property="og:description" content="Tres juegos en el pueblo: clásico, sombra y Vice. De EBM Agencia IA.">
+<meta property="og:description" content="Tres juegos en el pueblo: Clásico, Creed y Vice. De EBM Agencia IA.">
 <meta property="og:image" content="https://ebmagenciaia.es/juegos/img/vice.webp">
 <meta name="theme-color" content="#1a0f2e">
 <link rel="icon" href="../assets/favicon-96.png">
@@ -78,9 +78,9 @@ footer a{color:#6fe6ff}
   </article>
 
   <article class="tarjeta" id="sombra" style="--c:#c8323c;--d:#7a1f2b">
-    <div class="foto"><img src="img/sombra.webp" width="720" height="720" loading="lazy" alt="Chozas Sombra: el encapuchado ante un estandarte"></div>
+    <div class="foto"><img src="img/sombra.webp" width="720" height="720" loading="lazy" alt="Chozas Creed: el encapuchado ante un estandarte"></div>
     <div class="cuerpo">
-      <h2>Chozas Sombra</h2>
+      <h2>Chozas Creed</h2>
       <p>Encapuchado, parkour por los tejados y guardias que no deben verte.</p>
       <div class="versiones" role="group" aria-label="Versión">
         <button aria-pressed="true" data-url="../chozas/sombra/?v=nochevieja">🍇 Nochevieja</button>
@@ -95,7 +95,7 @@ footer a{color:#6fe6ff}
     <div class="foto"><img src="img/vice.webp" width="720" height="720" loading="lazy" alt="Chozas Vice: el descapotable al atardecer"></div>
     <div class="cuerpo">
       <h2>Chozas Vice</h2>
-      <p>Atardecer, camisa estampada y descapotable. Pueblo libre; las misiones están en camino.</p>
+      <p>Atardecer, camisa estampada y descapotable. Misiones, tráfico y la Guardia de Chozas pisándote los talones.</p>
       <div class="versiones" role="group" aria-label="Versión">
         <button aria-pressed="true" data-url="../chozas/vice/">🌴 Paseo libre</button>
         <button disabled>🍇 🎁 Fiestas<small>muy pronto</small></button>
@@ -109,7 +109,7 @@ footer a{color:#6fe6ff}
 <section class="ranking" aria-live="polite">
   <h2>🏆 Ranking de la semana</h2>
   <div class="pestanas" id="juegos">
-    <button aria-pressed="true" data-j="clasico">Clásico</button><button aria-pressed="false" data-j="sombra">Sombra</button><button aria-pressed="false" data-j="vice">Vice</button>
+    <button aria-pressed="true" data-j="clasico">Clásico</button><button aria-pressed="false" data-j="sombra">Creed</button><button aria-pressed="false" data-j="vice">Vice</button>
   </div>
   <div class="pestanas dos" id="fiestas">
     <button aria-pressed="true" data-f="nochevieja">Nochevieja</button><button aria-pressed="false" data-f="reyes">Reyes</button>
@@ -141,11 +141,10 @@ const reloj = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
 const lista = document.getElementById('lista');
 const aviso = t => { lista.innerHTML = ''; const p = document.createElement('p'); p.className = 'vacio'; p.textContent = t; lista.appendChild(p); };
 function pinta() {
-  if (juego === 'vice') return aviso('El ranking de Vice llega con sus misiones.');
   if (fiesta === 'reyes') return aviso('La versión de Reyes llega muy pronto.');
   const j = juego;
   aviso('Cargando…');
-  guardado[j] = guardado[j] || fetch(API, { method: 'POST', body: JSON.stringify({ a: 'ranking', s: true, m: j === 'sombra' ? 'sombra' : 'uvas' }) }).then(r => { if (!r.ok) throw 0; return r.json(); });
+  guardado[j] = guardado[j] || fetch(API, { method: 'POST', body: JSON.stringify({ a: 'ranking', s: true, m: j === 'sombra' ? 'sombra' : j === 'vice' ? 'vice' : 'uvas' }) }).then(r => { if (!r.ok) throw 0; return r.json(); });
   guardado[j].then(({ top }) => {
     if (j !== juego || fiesta !== 'nochevieja') return;
     if (!top.length) return aviso('Esta semana todavía no hay tiempos. ¡Estrena el ranking!');

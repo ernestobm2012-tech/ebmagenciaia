@@ -319,11 +319,19 @@
     cambio = { t: 0, sube: false }; chocar(jugador.position, 0.4); $('bcoche').classList.remove('on');
   }
   $('bcoche').onclick = () => { if (cambio) return; volante ? bajar() : subir(); };
+  // pillado por la Guardia de Chozas: de vuelta a la plaza, coche incluido
+  function aPlaza() {
+    trafico.parar(); volante = false; cambio = null; scene.add(coche); aparcar(); $('bcoche').classList.remove('on');
+    jugador.position.set(inicio[0], 0, inicio[1]); jugador.rotation.set(0, rumboIni, 0); camAng = camCoche = rumboIni; lista = false; misiones.pillado();
+  }
+  const pon = (texto, seg) => avisar(texto, seg);
+  const policia = crearPolicia({ trafico, aPlaza, penaliza: n => misiones.penaliza(n), pon });
+  const misiones = crearMisiones({ trafico, policia, pon, volante: () => volante });
   boton.onclick = () => {
-    empezar('paseo'); volante = false; cambio = null; trafico.parar(); aparcar(); $('top').textContent = 'CHOZAS VICE';
-    avisar('Pasea por el pueblo. Acércate al descapotable y pulsa 🚗', 4);
+    empezar('paseo'); volante = false; cambio = null; trafico.parar(); aparcar(); policia.limpiar(); misiones.reiniciar(); $('bcoche').classList.remove('on');
+    avisar('Acércate al descapotable y pulsa 🚗. En 🎯 tienes las misiones.', 5);
   };
-  marcador = () => { $('top').textContent = 'CHOZAS VICE'; };
+  marcador = misiones.marcador;
   marcador();
 
   // ---------- cámara y animación en cada fotograma ----------
@@ -336,7 +344,7 @@
   renderer.render = (esc, c) => {
     const ahora = performance.now(), dt = Math.max(0.001, Math.min(0.05, (ahora - antes_) / 1000)); antes_ = ahora; t += dt;
     const p = jugador.position;
-    const andando = modo !== 'menu' && $('notas').hidden && $('grande').style.display !== 'flex';
+    const andando = modo !== 'menu' && $('notas').hidden && $('grande').style.display !== 'flex' && !misiones.ocupado;
     if (volante) {
       // mandos: arriba gas, abajo freno, lados girar
       const T = (a_, b_) => (teclas[a_] || teclas[b_]) ? 1 : 0;
@@ -385,6 +393,10 @@
     if (modo !== 'menu') {
       if (vida) vida.actualizar(dt, p.x, p.z, volante ? Math.abs(mando.v) : vel, volante);
       trafico.actualizar(dt, p.x, p.z, volante, vida ? vida.gente : []);
+      if (andando) {
+        policia.actualizar(dt, { x: p.x, z: p.z, coche: volante }, c, vida ? vida.gente : []);
+        misiones.actualizar(dt, p.x, p.z, volante ? Math.abs(mando.v) : vel);
+      }
     }
     // cámara detrás, sin meterse en las casas
     if (modo !== 'menu' && !aerea && !centro.dentro(p.x, p.z)) {
@@ -417,5 +429,5 @@
     }
     if (fps && ++cuadros && ahora - desde_ > 500) { fps.textContent = `${Math.round(cuadros * 1000 / (ahora - desde_))} fps · ${renderer.info.render.calls} llamadas · ${Math.round(renderer.info.render.triangles / 1000)}k triángulos`; cuadros = 0; desde_ = ahora; }
   };
-  window.__vice = { aparcado, aparcar, nuevo, vallas, trafico, get vida() { return vida; }, get volante() { return volante; } };
+  window.__vice = { aparcado, aparcar, nuevo, vallas, trafico, policia, misiones, get vida() { return vida; }, get volante() { return volante; } };
 })();

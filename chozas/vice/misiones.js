@@ -9,7 +9,7 @@ function crearMisiones({ trafico, policia, pon, volante }) {
   const de = (nombre, x, z) => ({ nombre, x, z });
 
   const MISIONES = [
-    { id: 'uvas', icono: '🍇', nombre: 'Las 12 uvas en coche', texto: 'Recoge las 12 uvas por todo el pueblo antes de 7 minutos. Cuenta para el ranking.', limite: 420, libre: true, base: 1000, soloCoche: true,
+    { id: 'uvas', icono: '🍇', nombre: 'Las 12 uvas', texto: 'Recoge las 12 uvas por todo el pueblo antes de 7 minutos, a pie o en coche. Cuenta para el ranking.', limite: 420, libre: true, base: 1000,
       puntos: () => uvas.map(u => u.s.nombre === 'Mi Pequeño Rincón' ? de(u.s.nombre, centro.entrada[0], centro.entrada[1])
         : u.s.nombre === 'La fuente de la entrada' ? de(u.s.nombre, 565, -173)   // en la calle: la isleta no se pisa con el coche
         : de(u.s.nombre, u.s.x, u.s.z)) },
@@ -24,12 +24,22 @@ function crearMisiones({ trafico, policia, pon, volante }) {
   // ---------- marcas en el mundo ----------
   const haz = new THREE.CylinderGeometry(1.1, 1.1, 24, 20, 1, true), aro = new THREE.RingGeometry(1.5, 2.1, 32).rotateX(-Math.PI / 2);
   const mat = (c, o) => new THREE.MeshBasicMaterial({ color: color(c), transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-  const HAZ = mat(0xffc93c, 0.3), ARO = mat(0xff2d8a, 0.85);
+  const HAZ = mat(0xffc93c, 0.16), ARO = mat(0xff2d8a, 0.85);
   const marcas = [];
+  // el racimo, como en los otros dos juegos (en Reyes va un regalo)
+  const UVA = new THREE.MeshPhongMaterial({ color: color(0x8fce3a), emissive: color(0x2c4a08), shininess: 80 });
+  function racimo() {
+    const g = new THREE.Group();
+    for (const [x, y, z] of [[0, 0, 0], [-0.4, 0.42, 0], [0.4, 0.42, 0], [0, 0.45, 0.35], [0, 0.45, -0.35], [-0.55, 0.85, 0], [0, 0.88, 0], [0.55, 0.85, 0], [0, -0.42, 0]]) { const m = new THREE.Mesh(geoUva, UVA); m.position.set(x, y, z); g.add(m); }
+    pieza(new THREE.CylinderGeometry(0.07, 0.07, 0.6, 5), 0x6b4a25, 0, 1.3, 0, g);
+    return g;
+  }
   function marca(p) {
     const g = new THREE.Group(), h = new THREE.Mesh(haz, HAZ), a = new THREE.Mesh(aro, ARO); h.position.y = 12; a.position.y = 0.14; g.add(h, a);
-    if (FIESTA.reyes && !p.parado) { const r = FIESTA.regalo(); r.position.y = 1.5; g.add(r); }
-    g.position.set(p.x, PISO(p.x, p.z), p.z); scene.add(g); marcas.push({ p, g, a });
+    let cosa = null;
+    if (actual && actual.m.id === 'uvas') { cosa = FIESTA.reyes ? FIESTA.regalo() : racimo(); cosa.position.y = 1.4; g.add(cosa); }
+    else if (FIESTA.reyes && !p.parado) { const r = FIESTA.regalo(); r.position.y = 1.5; g.add(r); }
+    g.position.set(p.x, PISO(p.x, p.z), p.z); scene.add(g); marcas.push({ p, g, a, cosa });
   }
   const quitar = p => { for (let i = marcas.length - 1; i >= 0; i--) if (!p || marcas[i].p === p) { scene.remove(marcas[i].g); marcas.splice(i, 1); } };
 
@@ -84,7 +94,7 @@ function crearMisiones({ trafico, policia, pon, volante }) {
   }
   function ranking(donde, mio) {
     enviar({ a: 'ranking', m: 'vice' }).then(r => r.json()).then(({ top }) => {
-      donde.innerHTML = top.length ? '<p><b>Las 12 uvas en coche · esta semana</b></p><table></table>' : '<p>Nadie en el ranking esta semana. ¡Sé el primero!</p>';
+      donde.innerHTML = top.length ? '<p><b>Las 12 uvas en Vice · esta semana</b></p><table></table>' : '<p>Nadie en el ranking esta semana. ¡Sé el primero!</p>';
       const tabla = donde.querySelector('table');
       top.slice(0, 10).forEach((x, i) => { const f = tabla.insertRow(); if (x.id === mio) f.className = 'yo'; [['🥇', '🥈', '🥉'][i] || i + 1, x.nombre || 'Anónimo', reloj(x.segundos)].forEach(v => f.insertCell().textContent = v); });
     }).catch(() => { donde.textContent = 'No se ha podido leer el ranking.'; });
@@ -177,13 +187,14 @@ function crearMisiones({ trafico, policia, pon, volante }) {
     actualizar(dt, x, z, v) {
       if (audio && (pajaro -= dt) <= 0) { pajaro = 9 + Math.random() * 18; for (let i = 0; i < 3; i++) nota(2600 + Math.random() * 900, 0.07, i * 0.11, 'sine', 0.025); }
       ARO.opacity = 0.55 + Math.sin(performance.now() / 180) * 0.35;
+      for (const k of marcas) if (k.cosa) k.cosa.rotation.y += dt * 1.4;
       if (!actual) return;
       const m = actual.m; actual.t += dt;
       if (actual.t > m.limite) return fallar('Se acabó el tiempo.');
       if (m.coche && trafico.yo.golpes > actual.golpes) return fallar('Un golpe: el coche ya tiene un rasguño.');
       for (const p of (m.libre ? actual.quedan : actual.quedan.slice(0, 1))) {
         const d = Math.hypot(p.x - x, p.z - z);
-        if (d > (volante() ? 6 : 3.5) || ((m.coche || m.soloCoche) && !volante())) continue;
+        if (d > (volante() ? 6 : 3.5) || (m.coche && !volante())) continue;
         if (p.parado && (d > 3.5 || v > 0.6)) continue;
         actual.quedan.splice(actual.quedan.indexOf(p), 1); quitar(p); suma(20);
         nota(660 + (actual.total - actual.quedan.length) * 45, 0.22); nota(990, 0.3, 0.1);

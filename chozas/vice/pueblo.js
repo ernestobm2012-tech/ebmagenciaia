@@ -287,7 +287,42 @@
     jugador.add(anim.raiz);
     boton.disabled = false; boton.textContent = 'Entrar en Chozas Vice';
   }).catch(e => { console.error(e); boton.textContent = 'No se ha podido cargar. Recarga la página.'; });
-  boton.onclick = () => { empezar('paseo'); aparcar(); $('top').textContent = 'CHOZAS VICE'; avisar('Anda con la palanca. Acércate a una calle y pulsa 🚗', 4); };
+  const trafico = crearTrafico({ descapotable: nuevoCoche }), mando = trafico.yo;
+  let vida = null;
+  crearVida(crearAnimador).then(v => vida = v).catch(e => console.error(e));
+  // subir y bajar del descapotable: 0,7 s de movimiento
+  let volante = false, cambio = null, camCoche = 0;
+  const PUERTA = { x: 1.55, z: -0.35 };
+  const mundo = (x, z, px, pz, h) => [px + Math.cos(h) * x + Math.sin(h) * z, pz - Math.sin(h) * x + Math.cos(h) * z];
+  function subir() {
+    const p = jugador.position;
+    if (Math.hypot(p.x - coche.position.x, p.z - coche.position.z) > 6) {   // está lejos: te lo traen
+      const q = arrimar(p.x, p.z, 12) || [p.x + 2, p.z];
+      scene.add(coche); trafico.colocarCoche(coche, q[0], q[1], jugador.rotation.y);
+      avisar('🚗 Te traen el descapotable. Pulsa otra vez para subirte.', 2.5); return;
+    }
+    const h = coche.rotation.y, x = coche.position.x, z = coche.position.z, [lx, lz] = [p.x - x, p.z - z];
+    const desde = { x: lx * Math.cos(h) - lz * Math.sin(h), z: lx * Math.sin(h) + lz * Math.cos(h) };
+    Object.assign(mando, { x, z, h }); trafico.parar();
+    p.x = x; p.z = z; jugador.rotation.y = h; camCoche = camAng;
+    jugador.add(coche); coche.position.set(0, 0, 0); coche.rotation.set(0, 0, 0);
+    volante = true; cambio = { t: 0, sube: true, desde }; $('bcoche').classList.add('on');
+    avisar('Arriba acelera, abajo frena y marcha atrás, a los lados gira. Gira a tope y rápido: derrapa.', 4.5);
+  }
+  function bajar() {
+    if (Math.abs(mando.v) > 4) return avisar('Frena antes de bajarte.', 1.5);
+    const h = mando.h; let [x, z] = mundo(PUERTA.x, PUERTA.z, mando.x, mando.z, h);
+    if (ocupado(x, z)) [x, z] = mundo(-PUERTA.x, PUERTA.z, mando.x, mando.z, h);
+    trafico.parar(); volante = false;
+    scene.add(coche); trafico.colocarCoche(coche, mando.x, mando.z, h);
+    jugador.position.x = x; jugador.position.z = z; jugador.rotation.x = 0;
+    cambio = { t: 0, sube: false }; chocar(jugador.position, 0.4); $('bcoche').classList.remove('on');
+  }
+  $('bcoche').onclick = () => { if (cambio) return; volante ? bajar() : subir(); };
+  boton.onclick = () => {
+    empezar('paseo'); volante = false; cambio = null; trafico.parar(); aparcar(); $('top').textContent = 'CHOZAS VICE';
+    avisar('Pasea por el pueblo. Acércate al descapotable y pulsa 🚗', 4);
+  };
   marcador = () => { $('top').textContent = 'CHOZAS VICE'; };
   marcador();
 
@@ -300,32 +335,60 @@
   let cuadros = 0, desde_ = performance.now(), escalon = 0, suma = 0, muestras = 0;
   renderer.render = (esc, c) => {
     const ahora = performance.now(), dt = Math.max(0.001, Math.min(0.05, (ahora - antes_) / 1000)); antes_ = ahora; t += dt;
-    const p = jugador.position, paso = Math.hypot(p.x - ux, p.z - uz);
+    const p = jugador.position;
+    const andando = modo !== 'menu' && $('notas').hidden && $('grande').style.display !== 'flex';
+    if (volante) {
+      // mandos: arriba gas, abajo freno, lados girar
+      const T = (a_, b_) => (teclas[a_] || teclas[b_]) ? 1 : 0;
+      let gx = joy.x + T('d', 'arrowright') - T('a', 'arrowleft'), gy = joy.y + T('s', 'arrowdown') - T('w', 'arrowup');
+      gx = Math.max(-1, Math.min(1, gx)); gy = Math.max(-1, Math.min(1, gy));
+      if (!andando || cambio) gx = gy = 0;
+      trafico.conducir(dt, t, Math.abs(gx) < 0.12 ? 0 : gx, Math.abs(gy) < 0.18 ? 0 : -gy);
+      p.x = mando.x; p.z = mando.z; p.y = PISO(p.x, p.z); jugador.rotation.order = 'YXZ'; jugador.rotation.y = mando.h;
+      const dx = Math.sin(mando.h) * 1.4, dz = Math.cos(mando.h) * 1.4;
+      jugador.rotation.x = -Math.atan2(PISO(p.x + dx, p.z + dz) - PISO(p.x - dx, p.z - dz), 2.8);
+      // la cámara se pone sola detrás, salvo que la estés arrastrando
+      if (mirar.id !== null) camCoche = camAng; else if (Math.abs(mando.v) > 0.5) camCoche += Math.atan2(Math.sin(mando.h + (mando.v < -1 ? Math.PI : 0) - camCoche), Math.cos(mando.h + (mando.v < -1 ? Math.PI : 0) - camCoche)) * Math.min(1, dt * 3.5);
+      camAng = camCoche;
+    }
+    const paso = Math.hypot(p.x - ux, p.z - uz);
     if (paso > 12) lista = false;
     vel += ((paso > 12 ? 0 : paso / dt) - vel) * Math.min(1, dt * 8); ux = p.x; uz = p.z;
     if (anim) {
-      const a = anim.raiz;
-      if (enCoche) {
-        a.position.set(nuevoCoche.asiento.x, nuevoCoche.asiento.y - pelvisY, nuevoCoche.asiento.z);
-        const giro = Math.max(-1, Math.min(1, Math.atan2(Math.sin(camAng - jugador.rotation.y), Math.cos(camAng - jugador.rotation.y))));
-        nuevoCoche.volante.rotation.z = -giro * 0.9;
+      const a = anim.raiz, S = nuevoCoche.asiento, sy = S.y - pelvisY;
+      let k = 1;
+      if (cambio) { cambio.t += dt / 0.7; k = Math.min(1, cambio.t); k = k * k * (3 - 2 * k); }
+      if (volante) {
+        if (cambio) a.position.set(cambio.desde.x + (S.x - cambio.desde.x) * k, sy * k + Math.sin(k * Math.PI) * 0.75, cambio.desde.z + (S.z - cambio.desde.z) * k);
+        else a.position.set(S.x, sy, S.z);
+        nuevoCoche.volante.rotation.z = -mando.giro * 1.1;
         coche.updateMatrixWorld(true); a.updateMatrixWorld(true);
         const manos = {};
         for (const [l, s] of [['l', 1], ['r', -1]]) manos[l] = anim.cuerpo.worldToLocal(nuevoCoche.volante.localToWorld(new V(s * 0.15, 0.03, -0.03)));
-        anim.actualiza(dt, { estado: 'conducir', t, manos, giro, suelo: false, fase: 0, vy: 0, k: 0 });
-        for (const r of nuevoCoche.ruedas) { r.r.rotation.x += vel * dt / 0.37; if (r.delante) r.giro.rotation.y = giro * 0.45; }
+        anim.actualiza(dt, { estado: cambio && k < 0.5 ? 'salto' : 'conducir', t, manos, giro: mando.giro, gas: Math.max(0, mando.gas), suelo: false, fase: 0, vy: 2, k: 0 });
+        for (const r of nuevoCoche.ruedas) { r.r.rotation.x += mando.v * dt / 0.37; if (r.delante) r.giro.rotation.y = -mando.giro * 0.45; }
         heroe.viento(t, Math.min(1, vel / 18));
       } else {
-        a.position.set(0, 0, 0);
-        const estado = vel > 3.6 ? 'correr' : vel > 0.25 ? 'andar' : 'quieto';
+        if (cambio) { const lado = jugador.position; const h = jugador.rotation.y, cx = coche.position.x - lado.x, cz = coche.position.z - lado.z;
+          const lx = cx * Math.cos(h) - cz * Math.sin(h), lz = cx * Math.sin(h) + cz * Math.cos(h);
+          a.position.set((lx + S.x) * (1 - k), sy * (1 - k) + Math.sin(k * Math.PI) * 0.75, (lz + S.z) * (1 - k));
+        } else a.position.set(0, 0, 0);
+        const estado = cambio && k < 0.7 ? 'salto' : vel > 3.6 ? 'correr' : vel > 0.25 ? 'andar' : 'quieto';
+        const antes_f = fase_;
         fase_ += dt * (estado === 'correr' ? 4.5 + vel * 0.9 : 3 + vel * 2.2);
-        anim.actualiza(dt, { estado, t, fase: fase_, vy: 0, suelo: true, k: 0 });
+        if ((estado === 'andar' || estado === 'correr') && Math.floor(fase_ / Math.PI) !== Math.floor(antes_f / Math.PI)) trafico.paso();
+        anim.actualiza(dt, { estado, t, fase: fase_, vy: 2, suelo: estado !== 'salto', k: 0 });
         heroe.viento(t, Math.min(1, vel / 9));
       }
+      if (cambio && cambio.t >= 1) cambio = null;
+    }
+    if (modo !== 'menu') {
+      if (vida) vida.actualizar(dt, p.x, p.z, volante ? Math.abs(mando.v) : vel, volante);
+      trafico.actualizar(dt, p.x, p.z, volante, vida ? vida.gente : []);
     }
     // cámara detrás, sin meterse en las casas
     if (modo !== 'menu' && !aerea && !centro.dentro(p.x, p.z)) {
-      const y = p.y, lejos = enCoche ? 8.2 : 4.6, alto = (enCoche ? 3.9 : 2.15) + camAlto * 0.5, sx = Math.sin(camAng), cz = Math.cos(camAng);
+      const y = p.y, lejos = volante ? 8.2 + Math.max(0, mando.v) * 0.07 : 4.6, alto = (volante ? 3.9 : 2.15) + camAlto * 0.5, sx = Math.sin(camAng), cz = Math.cos(camAng);
       let libre = lejos;
       for (let d = 0.6; d <= lejos; d += 0.3) if (ocupado(p.x - sx * d, p.z - cz * d)) { libre = Math.max(1.2, d - 0.5); break; }
       dCam += (libre - dCam) * Math.min(1, dt * (libre < dCam ? 14 : 3));
@@ -334,9 +397,10 @@
       if (!lista) { cam.copy(ojo); lista = true; } else cam.lerp(ojo, Math.min(1, dt * 9));
       if (ocupado(cam.x, cam.z)) cam.copy(ojo);
       c.position.copy(cam);
-      mira.set(p.x + sx * 1.6, y + (enCoche ? 0.9 : 1.4), p.z + cz * 1.6); c.lookAt(mira);
+      if (mando.temblor > 0.01) { c.position.x += (Math.random() - 0.5) * mando.temblor; c.position.y += (Math.random() - 0.5) * mando.temblor; }
+      mira.set(p.x + sx * 1.6, y + (volante ? 0.9 : 1.4), p.z + cz * 1.6); c.lookAt(mira);
     } else lista = false;
-    const quiere = enCoche ? 58 + Math.min(16, vel * 0.7) : vel > 3.6 ? 62 : 56;
+    const quiere = volante ? 58 + Math.min(20, Math.abs(mando.v) * 0.85) : vel > 3.6 ? 62 : 56;
     fov += (quiere - fov) * Math.min(1, dt * 3);
     if (Math.abs(c.fov - fov) > 0.05) { c.fov = fov; c.updateProjectionMatrix(); }
     // el sol acompaña; se ajusta a la rejilla de la sombra para que no tiemble
@@ -353,5 +417,5 @@
     }
     if (fps && ++cuadros && ahora - desde_ > 500) { fps.textContent = `${Math.round(cuadros * 1000 / (ahora - desde_))} fps · ${renderer.info.render.calls} llamadas · ${Math.round(renderer.info.render.triangles / 1000)}k triángulos`; cuadros = 0; desde_ = ahora; }
   };
-  window.__vice = { aparcado, aparcar, nuevo, vallas };
+  window.__vice = { aparcado, aparcar, nuevo, vallas, trafico, get vida() { return vida; }, get volante() { return volante; } };
 })();

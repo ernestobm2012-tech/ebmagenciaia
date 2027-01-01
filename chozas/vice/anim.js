@@ -104,6 +104,10 @@ function crearAnimador(heroe) {
         pon('hand_' + l, [-s * 0.25, 0.15, 0.95]);
       }
     },
+    sentado() {
+      tronco(-0.08); gira('head', 0.12);
+      for (const [l, s] of LADOS) { pierna(l, s, 1.46, 1.5, 0.1, 0.35); brazo(l, s, 0.42, 0.85, 0.14); }
+    },
     // trepar: manos y pies en los puntos que le llegan (ya en el espacio del cuerpo)
     trepar(p) {
       tronco(0.14, p.balanceo || 0); gira('head', -0.32);

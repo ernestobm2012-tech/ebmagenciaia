@@ -24,3 +24,6 @@ Descargadas de dl.polyhaven.org en 1K y reducidas a 512 px; en algunas se ha acl
 | Tierra | dry_ground_01 | https://polyhaven.com/a/dry_ground_01 |
 
 El cielo, los neones y los carteles de EBM están hechos por código. De ambientCG no se ha usado nada.
+
+- Vecinos (`vice/gente/`): misma malla humana de MakeHuman (CC0, paquete `anny`), aligerada y vestida con código propio.
+- Coches, terrazas, bancos y sonidos: hechos con código propio (WebAudio, sin muestras).

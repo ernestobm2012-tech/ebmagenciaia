@@ -137,6 +137,8 @@ function chocar(pos, radio) {
 
 // ---------- calles por rejilla (para saber qué fachada da a la calle) ----------
 const calles = M.r.map(([nombre, ancho, plano]) => ({ nombre, ancho, p: pts(plano) }));
+// el de detrás del campo de fútbol no es una calle: es un camino de tierra
+for (const c of calles) if (!c.nombre && c.p.some(p => Math.hypot(p[0] - 630.4, p[1] - 249.2) < 1)) c.ancho = 3.8;
 const tramos = new Map();
 for (const c of calles) for (let i = 0; i + 1 < c.p.length; i++) {
   const [ax, az] = c.p[i], [bx, bz] = c.p[i + 1], m = 26;
@@ -303,6 +305,7 @@ for (const ed of edificios) {
 // ---------- muros de los patios (según las parcelas) ----------
 const pared_ = (a, b) => { const e = { r: [a, b], x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]) }; meter(e); };
 for (const [x1, z1, x2, z2, puerta, ref] of M.t || []) {
+  if (CAMPO.dentro((x1 + x2) / 20, (z1 + z2) / 20)) continue;
   const a = [x1 / 10, z1 / 10], b = [x2 / 10, z2 / 10], t = trozo(a[0], a[1]);
   const alto = 2 + (ref % 3) * 0.15, mat = ['revoco', 'revoco', 'ladrillo', 'piedra'][ref % 4];
   const color = mat === 'ladrillo' ? 0xb86a48 : mat === 'piedra' ? 0xcbb894 : [0xf0e8d6, 0xe4cfa8, 0xd9b08a][ref % 3];
@@ -335,6 +338,7 @@ tiendas.push({ nombre: 'C.C. La Pocheca', x: centro.entrada[0], z: centro.entrad
 PLAZA.crear({ scene, quad, trozo, meter, pieza });
 CULTURA.crear({ scene, quad, trozo, meter, pieza });
 PISTAS.crear({ scene, quad, trozo, meter, pieza });
+CAMPO.crear({ scene, quad, trozo, meter, pieza });
 ENTRADA.crear({ scene, trozo, tri, quad, meter });
 for (const [nombre, x, z] of [['Bar Pilata', 29, -40], ['Coja Rurel', 20, -47], ['Formacia', 20, -31]]) tiendas.push({ nombre, x, z, ox: 0, oz: 1 });
 
@@ -365,6 +369,7 @@ scene.add(suelo);
 const COLZONA = { p: 0x86b05a, d: 0xc56b47, z: 0xd8d0c0, c: 0xbfa66c, h: 0x9fae5e, y: 0xe2b873 };
 M.a.forEach(([k, , plano], n) => {
   const lista = pts(plano).map(p => new THREE.Vector2(p[0], p[1]));
+  if (k === 'd' && lista.some(p => CAMPO.dentro(p.x, p.y))) return; // el campo de fútbol lo dibuja campo.js
   const bajo = k === 'c' || k === 'h', y = bajo ? -0.03 : 0.004 + (n % 17) * 0.0004;
   for (const f of THREE.ShapeUtils.triangulateShape(lista, [])) {
     const t = trozo(lista[f[0]].x, lista[f[0]].y);
@@ -471,7 +476,7 @@ trozos.clear();
 
 // ---------- árboles ----------
 const arboles = [];
-function arbol(x, z) { if (Math.hypot(x - 7, z + 80) > 20 && !ocupado(x, z) && !cercaCalle(x, z, 1.2) && !colegio.dentroParcela(x, z) && !PLAZA.ocupaPlaza(x, z)) arboles.push([x, z, 0.55 + rnd() * 0.4]); }
+function arbol(x, z) { if (Math.hypot(x - 7, z + 80) > 20 && !ocupado(x, z) && !cercaCalle(x, z, 1.2) && !colegio.dentroParcela(x, z) && !CAMPO.dentro(x, z) && !PLAZA.ocupaPlaza(x, z)) arboles.push([x, z, 0.55 + rnd() * 0.4]); }
 for (const [k, , plano] of M.a) {
   if (k !== 'p' && k !== 'z' && k !== 'h') continue;
   const r = pts(plano), xs = r.map(p => p[0]), zs = r.map(p => p[1]);
@@ -567,13 +572,6 @@ crearMonumentos(scene, M.a.filter(z => z[0] === 'z').map(z => pts(z[2])).filter(
 if (iglesia) cartel('Iglesia de Sta. María Magdalena', 52, 17, 106, 17);
 if (ayunto) cartel('Ayuntamiento', ayunto.cx, 14, ayunto.cz, 11);
 ERMITA.crear({ scene, cartel });
-// porterías del campo de fútbol
-for (const dx of [-45, 45]) {
-  const g = new THREE.Group(); g.position.set(662 + dx, 0, 299); scene.add(g);
-  for (const dz of [-3.6, 3.6]) pieza(new THREE.BoxGeometry(0.15, 2.4, 0.15), 0xffffff, 0, 1.2, dz, g);
-  pieza(new THREE.BoxGeometry(0.15, 0.15, 7.35), 0xffffff, 0, 2.4, 0, g);
-}
-
 // punto de calle libre más cercano
 function enCalle(x, z) {
   let m = 1e9, r = [x, z];
@@ -590,10 +588,10 @@ const SITIOS = [
   ['El colegio', -141, 450], ['Ayuntamiento', 12, -94], ['La iglesia', 55, 106],
   ['Centro de salud', -392, 490], ['Casa de la Cultura', 253, 87], ['Mi Pequeño Rincón', -226.4, 220.4],
   ['Parque de las Espigas', -232, -533], ['Las pistas', -359, 84], ['Parque infantil del oeste', -571, 74],
-  ['Campo de fútbol', 662, 299], ['La fuente de la entrada', ...ENTRADA.UVA], ['Plaza Rocanales', 36, -24]
+  ['Campo de fútbol', ...CAMPO.centro], ['La fuente de la entrada', ...ENTRADA.UVA], ['Plaza Rocanales', 36, -24]
 ];
 // la de Mi Pequeño Rincón va dentro del centro comercial, en su puerta: no se arrastra a la calle
-const sitios = SITIOS.map(([nombre, x, z]) => { const [px, pz] = nombre === 'Mi Pequeño Rincón' || nombre === 'La fuente de la entrada' ? [x, z] : enCalle(x, z); return { nombre, x: px, z: pz }; });
+const sitios = SITIOS.map(([nombre, x, z]) => { const [px, pz] = nombre === 'Mi Pequeño Rincón' || nombre === 'La fuente de la entrada' || nombre === 'Campo de fútbol' ? [x, z] : enCalle(x, z); return { nombre, x: px, z: pz }; });
 for (const s of sitios) if (!['Ayuntamiento', 'La iglesia'].includes(s.nombre)) cartel(s.nombre, s.x, 8.5, s.z, 10);
 
 // ---------- uvas ----------
@@ -956,7 +954,7 @@ const plano = document.createElement('canvas'); const ESC = 1.4, X0 = -900, Z0 =
   const g = plano.getContext('2d'); g.scale(ESC, ESC); g.translate(-X0, -Z0);
   const camino = r => { g.beginPath(); r.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); };
   g.fillStyle = '#d9caa3'; g.fillRect(X0, Z0, 1800, 1300);
-  for (const [k, , p] of M.a) { camino(pts(p)); g.fillStyle = '#' + COLZONA[k].toString(16).padStart(6, '0'); g.fill(); }
+  for (const [k, , p] of M.a) { camino(pts(p)); g.fillStyle = k === 'd' && pts(p).some(q => CAMPO.dentro(q[0], q[1])) ? '#4aa244' : '#' + COLZONA[k].toString(16).padStart(6, '0'); g.fill(); }
   g.lineCap = g.lineJoin = 'round';
   for (const c of calles) { camino(c.p); g.strokeStyle = c.ancho < 4 ? '#b9a071' : '#fff'; g.lineWidth = c.ancho * 1.1; g.stroke(); }
   g.fillStyle = '#b4735a'; for (const e of edificios) { camino(e.r); g.fill(); }

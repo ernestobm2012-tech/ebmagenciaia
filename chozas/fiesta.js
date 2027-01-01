@@ -146,7 +146,24 @@ window.FIESTA = (() => {
   let enMarcha = null;
   function escena(ya) {
     if (enMarcha) { enMarcha(); enMarcha = null; }
-    const a = jugador.rotation.y, fx = Math.sin(a), fz = Math.cos(a), base = jugador.position.clone();
+    // los Reyes salen por donde hay sitio, y la cámara se pone baja y cerca: así no los tapa un porche ni una pared
+    const base = jugador.position.clone(), solidos = [], rayo = new THREE.Raycaster();
+    const ver = o => { if (o === jugador) return; if (o.isMesh && !o.isInstancedMesh && !o.material.transparent) solidos.push(o); o.children.forEach(ver); };
+    scene.children.forEach(ver);
+    const libre = (g, hasta) => { rayo.set(base.clone().setY(base.y + 1.4), new THREE.Vector3(Math.sin(g), 0, Math.cos(g))); rayo.far = hasta; const h = rayo.intersectObjects(solidos, false)[0]; return h ? h.distance : hasta; };
+    let a = jugador.rotation.y, mejor = -1, atras = 5.5;
+    for (let i = 0; i < 8; i++) {
+      const g = jugador.rotation.y + i * Math.PI / 4, delante = libre(g, 10), detras = libre(g + Math.PI, 5.5);
+      if (delante + detras * 1.5 > mejor + 0.5) { mejor = delante + detras * 1.5; a = g; atras = detras; }
+    }
+    jugador.rotation.y = a;
+    const fx = Math.sin(a), fz = Math.cos(a), lejosCam = Math.max(2.5, atras - 0.4);
+    const antes = scene.onBeforeRender;
+    scene.onBeforeRender = (r_, s_, cam) => {
+      cam.position.set(base.x - fx * lejosCam - fz * 1.3, base.y + 2.6, base.z - fz * lejosCam + fx * 1.3);
+      cam.lookAt(base.x + fx * 4, base.y + 1.5, base.z + fz * 4); cam.updateMatrixWorld();
+    };
+    const suelta = () => { scene.onBeforeRender = antes; };
     const reyes_ = [
       rey({ manto: 0x8e1f2c, tunica: 0xd9a82c, piel: 0xe6b48e, barba: 0xf2efe8, corona: 0xd8342c }),   // Melchor
       rey({ manto: 0x1f6b45, tunica: 0x9a4a2a, piel: 0xd9a37c, barba: 0x8a4a20, corona: 0x2f7fd0 }),   // Gaspar
@@ -166,7 +183,7 @@ window.FIESTA = (() => {
     document.body.append(aviso);
     const t0 = performance.now(), entrega = new THREE.Vector3(), desde = new THREE.Vector3();
     let dado = null, viva = true;
-    enMarcha = () => { viva = false; reyes_.forEach(r => scene.remove(r)); scene.remove(estrella, luz); if (dado) scene.remove(dado); aviso.remove(); };
+    enMarcha = () => { viva = false; suelta(); reyes_.forEach(r => scene.remove(r)); scene.remove(estrella, luz); if (dado) scene.remove(dado); aviso.remove(); };
     const paso = ahora => {
       if (!viva) return;
       const t = (ahora - t0) / 1000, k = Math.min(1, t / 4.2), d = 15 - 11.2 * k;

@@ -249,9 +249,10 @@ function crearVida({ son, alPillar }) {
   }
   const rastro = [];                   // por dónde ha pasado, para que puedan seguirle por las esquinas
   let calma = 0, mirada = 0, cazando = false, visto = null, aviso2 = 0;
+  const alcanceDe = (g, j) => g.estado === 'caza' ? 26 : j.sigilo ? (j.alt > 2 ? 10 : 8) : (j.alt > 2 ? 21 : 17);
   function vigila(g, dt, j) {
     const ilegal = j.alt > 2.2 || j.colgado || !!enZona(j.x, j.z);
-    const alcance = g.estado === 'caza' ? 26 : j.sigilo ? (j.alt > 2 ? 10 : 8) : (j.alt > 2 ? 21 : 17);
+    const alcance = alcanceDe(g, j);
     g.t -= dt;
     if (!(g.t > 0)) { g.t = 0.15; g.ve = calma <= 0 && seVe(g, j, alcance); }
     const d = Math.hypot(j.x - g.x, j.z - g.z);
@@ -268,8 +269,9 @@ function crearVida({ son, alPillar }) {
       if (g.sinVer > 6) { g.estado = 'vuelve'; g.vuelta = camino(g.x, g.z, ...g.ruta[g.i]); g.ojo = 0; avisarG('😮‍💨 Te han perdido la pista', 2); }
       return;
     }
-    if (g.ve && ilegal) g.ojo = Math.min(1, g.ojo + dt * (j.sigilo ? 0.55 : 1) * Math.max(0.35, 1.5 - d / alcance));
-    else g.ojo = Math.max(0, g.ojo - dt * 0.3);
+    g.mira = g.ve && ilegal;
+    if (g.mira) g.ojo = Math.min(1, g.ojo + dt * (j.sigilo ? 0.23 : 0.4) * Math.max(0.85, Math.min(1.2, 1.5 - d / alcance)));
+    else g.ojo = Math.max(0, g.ojo - dt * 0.2);
     if (g.ojo >= 1) {
       g.estado = 'caza'; g.sinVer = 0; g.ult = [j.x, j.z]; g.para = 0;
       son.alto(); avisarG('🛡️ «¡Alto a la guardia!»', 2.2); return;
@@ -284,6 +286,55 @@ function crearVida({ son, alPillar }) {
     g.anda = Math.abs(g.x + g.z - antes) > 0.001 ? 0.85 : 0;
   }
   const avisarG = (t, s) => { if (aviso2 <= 0) { avisar(t, s); aviso2 = 1; } };
+
+  // ---------- el cono de visión de cada guardia, dibujado en el suelo ----------
+  const RAYOS = 16, ANILLOS = 5, PUNTOS = (RAYOS + 1) * (ANILLOS + 1), APERTURA = Math.acos(0.42);
+  const pc = new Float32Array(guardias.length * PUNTOS * 3), cc = new Float32Array(guardias.length * PUNTOS * 3), ic = [];
+  guardias.forEach((_, k) => {
+    for (let r = 0; r < RAYOS; r++) for (let a = 0; a < ANILLOS; a++) {
+      const v = k * PUNTOS + r * (ANILLOS + 1) + a, w = v + ANILLOS + 1;
+      ic.push(v, v + 1, w + 1, v, w + 1, w);
+    }
+  });
+  const conoG = new THREE.BufferGeometry();
+  conoG.setAttribute('position', new THREE.BufferAttribute(pc, 3).setUsage(THREE.DynamicDrawUsage));
+  conoG.setAttribute('color', new THREE.BufferAttribute(cc, 3).setUsage(THREE.DynamicDrawUsage));
+  conoG.setIndex(ic);
+  const conos = new THREE.Mesh(conoG, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false,
+    side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+  conos.frustumCulled = false; conos.renderOrder = 2; scene.add(conos);
+  // hasta dónde llega cada rayo: se corta en las casas, igual que la vista del guardia
+  function tope_(g, a, alcance) {
+    const dx = Math.sin(a), dz = Math.cos(a);
+    for (let d = 0.8; d < alcance; d += 0.8) {
+      const x = g.x + dx * d, z = g.z + dz * d;
+      if (cerca(x, z).some(ed => ed.r.length > 2 && ed.h > 1.7 && x > ed.x0 && x < ed.x1 && z > ed.z0 && z < ed.z1 && dentroDe(ed.r, x, z))) return d - 0.5;
+    }
+    return alcance;
+  }
+  function pintaConos(j) {
+    guardias.forEach((g, k) => {
+      const base_ = k * PUNTOS * 3;
+      if (Math.hypot(g.x - j.x, g.z - j.z) > 45) { pc.fill(0, base_, base_ + PUNTOS * 3); g.rayos = null; return; }
+      const alcance = alcanceDe(g, j);
+      if (!g.rayos || t - g.tRayos > 0.15) {
+        g.tRayos = t; g.rayos = [];
+        for (let r = 0; r <= RAYOS; r++) g.rayos.push(tope_(g, g.a - APERTURA + 2 * APERTURA * r / RAYOS, alcance));
+      }
+      const c = g.estado === 'caza' ? [0.62, 0.05, 0.03] : g.ojo > 0.02 ? [0.6, 0.32 - 0.22 * g.ojo, 0.02] : [0.32, 0.26, 0.1];
+      let i = base_;
+      for (let r = 0; r <= RAYOS; r++) {
+        const a = g.a - APERTURA + 2 * APERTURA * r / RAYOS, dx = Math.sin(a), dz = Math.cos(a), borde = r === 0 || r === RAYOS;
+        for (let n = 0; n <= ANILLOS; n++) {
+          const d = 0.4 + (g.rayos[r] - 0.4) * n / ANILLOS, x = g.x + dx * d, z = g.z + dz * d;
+          const f = n === ANILLOS || borde ? 1.15 : 0.75 - 0.35 * d / alcance;   // con el contorno marcado
+          pc[i] = x; pc[i + 1] = PISO(x, z) + 0.09; pc[i + 2] = z;
+          cc[i] = c[0] * f; cc[i + 1] = c[1] * f; cc[i + 2] = c[2] * f; i += 3;
+        }
+      }
+    });
+    conoG.attributes.position.needsUpdate = conoG.attributes.color.needsUpdate = true;
+  }
 
   // ---------- palomas ----------
   const bandos = [[2, -63], [16, -74], [24, -42], [12, 10], [45, 126], [62, 127]].map(([x, z]) => {
@@ -339,6 +390,27 @@ function crearVida({ son, alPillar }) {
   const forma = ojoDiv.querySelector('#ojoForma'), iris = ojoDiv.querySelector('#ojoIris'), nina = ojoDiv.querySelector('#ojoNina'), flecha_ = ojoDiv.querySelector('#ojoFlecha');
   const zonaDiv = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'zona', className: 'pill', hidden: true }));
   let abre = 0, colorOjo = '';
+  const barra = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'sospecha' }));
+  barra.innerHTML = '<b></b><div><i></i></div>';
+  const letrero = barra.querySelector('b'), relleno = barra.querySelector('i');
+  function pintaBarra(j) {
+    let v = 0, mira = false, caza = null;
+    for (const g of guardias) {
+      if (g.estado === 'caza') { if (!caza || g.sinVer < caza.sinVer) caza = g; }
+      else if (g.ojo > v) v = g.ojo;
+      if (g.mira && g.estado !== 'caza') mira = true;
+    }
+    const hay = j.activo && (!!caza || v >= 0.02);
+    document.body.classList.toggle('alerta', hay);          // los avisos bajan para no tapar la barra
+    if (!hay) { barra.style.opacity = 0; return; }
+    barra.style.opacity = 1;
+    const texto = caza ? (caza.sinVer > 0.3 ? '💨 ¡Sigue así, te pierden!' : '🚨 ¡Te persiguen! Rompe su vista') : mira ? '👀 Te están viendo: huye o agáchate' : '🫣 Se les está pasando';
+    if (letrero.textContent !== texto) letrero.textContent = texto;
+    const lleno = caza ? Math.max(0, 1 - caza.sinVer / 6) : v;
+    relleno.style.width = (lleno * 100).toFixed(0) + '%';
+    relleno.style.background = caza ? '#ff3b30' : lleno > 0.65 ? '#ff7a2f' : '#ffc23e';
+    barra.classList.toggle('caza', !!caza || (mira && v > 0.65));
+  }
   function pintaOjo(dt, j) {
     let quiere = 0, quien = null, peor = 0;
     cazando = false;
@@ -377,7 +449,7 @@ function crearVida({ son, alPillar }) {
 
   function reinicia(gracia = 5) {
     calma = gracia; rastro.length = 0;
-    for (const g of guardias) { Object.assign(g, g.inicio, { estado: 'ronda', ojo: 0, sinVer: 0, ve: false, para: 0, atasco: 0 }); g.y = PISO(g.x, g.z); }
+    for (const g of guardias) { Object.assign(g, g.inicio, { estado: 'ronda', ojo: 0, sinVer: 0, ve: false, mira: false, rayos: null, para: 0, atasco: 0 }); g.y = PISO(g.x, g.z); }
   }
 
   let t = 0, cuadro_ = 0;
@@ -395,7 +467,7 @@ function crearVida({ son, alPillar }) {
         const x = g.x, z = g.z;
         if (!g.guardia && d < 1.1 && j.alt < 1) { g.anda = 0; if (d > 0.05) gira(g, Math.atan2(j.x - g.x, j.z - g.z), dt * 5); }   // se para a mirarte
         else { pasea(g, ver ? dt : dt * 12); g.anda = Math.abs(g.x - x) + Math.abs(g.z - z) > 0.001 ? 0.85 : 0; }
-        if (g.guardia) { g.ojo = 0; g.ve = false; }
+        if (g.guardia) { g.ojo = 0; g.ve = g.mira = false; }
       }
       if (ver) { g.y = PISO(g.x, g.z); g.fase += dt * (g.estado === 'caza' ? 11 : 5.4) * (g.anda ? 1 : 0); }
       dibuja(g, i, ver);
@@ -406,7 +478,9 @@ function crearVida({ son, alPillar }) {
     for (const k in M) M[k].instanceMatrix.needsUpdate = true;
     farolG.attributes.position.needsUpdate = true;
     palomas(dt, j, t);
+    pintaConos(j);
     pintaOjo(dt, j);
+    pintaBarra(j);
   }
   return { actualiza, reinicia, enZona, ZONAS, gente, guardias, bandos, get estado() { return { mirada, cazando, calma, visto: visto ? [visto.x, visto.z] : null }; } };
 }

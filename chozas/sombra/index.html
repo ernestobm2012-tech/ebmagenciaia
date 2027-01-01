@@ -61,6 +61,12 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 #sombraVelo{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 45%,rgba(2,5,12,.75) 100%)}
 .caja{background:#14171f;color:#e9e2d0;border:1px solid #8a6a2f}.caja h1{color:#d9b565}.caja small{color:#8b8f9c}
 #ojo{position:fixed;left:50%;transform:translateX(-50%);top:calc(86px + env(safe-area-inset-top));pointer-events:none;transition:opacity .25s}
+body.alerta #aviso{top:calc(190px + env(safe-area-inset-top))}
+#sospecha{position:fixed;left:50%;transform:translateX(-50%);top:calc(152px + env(safe-area-inset-top));width:min(260px,72vw);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;color:#f4eeda}
+#sospecha b{display:block;font-size:13px;text-shadow:0 1px 3px #000;margin-bottom:4px}
+#sospecha div{height:11px;border-radius:7px;background:rgba(10,14,24,.75);border:1px solid #e9e2d0;overflow:hidden}
+#sospecha i{display:block;height:100%;width:0;transition:width .1s linear}
+#sospecha.caza div{animation:late .4s infinite alternate}
 #ojo svg{overflow:visible;filter:drop-shadow(0 1px 3px #000)}
 #ojoForma{fill:rgba(10,14,24,.65);stroke-width:4}
 #ojoNina{fill:#0a0e18}
@@ -107,7 +113,7 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
   <h1>Chozas de Canales<br>Modo sombra</h1>
   <p>El pueblo de noche, con niebla. Las farolas se funden a tu paso.</p>
   <p>Camina <b>contra una pared</b> para trepar. Con <b>⤴️</b> saltas o te sueltas; con <b>🥷</b> te agachas. Coge las 12 uvas: en la calle, en los tejados y en <b>lo alto de la torre</b>. Más puntos si no te pillan.</p>
-  <p>👁️ La <b>guardia</b> te persigue si te ve en un tejado o en una <b>zona roja</b>. Si el ojo de arriba se abre, escóndete.</p>
+  <p>👁️ La <b>guardia</b> te persigue si te ve en un tejado o en una <b>zona roja</b>. Los conos de luz son lo que miran. Si la barra de sospecha empieza a llenarse, huye o agáchate.</p>
   <p>🔊 Sube el volumen del móvil.</p>
   <button id="jugar" disabled>Cargando…</button>
   <button id="pasear" hidden></button><button id="branking" hidden></button><div id="ranking"></div>
@@ -134,11 +140,11 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 <script src="monumentos.js?v=17"></script>
 <script>window.REGISTRO={uvas(){}};window.MUSICA={arrancar(){},parar(){}};</script>
 <script src="juego.js?v=17"></script>
-<script src="sombra/heroe/heroe.js?v=24"></script>
-<script src="sombra/anim.js?v=24"></script>
-<script src="sombra/sonidos.js?v=24"></script>
-<script src="sombra/vida.js?v=24"></script>
-<script src="sombra/final.js?v=24"></script>
-<script src="sombra/sombra.js?v=24"></script>
+<script src="sombra/heroe/heroe.js?v=25"></script>
+<script src="sombra/anim.js?v=25"></script>
+<script src="sombra/sonidos.js?v=25"></script>
+<script src="sombra/vida.js?v=25"></script>
+<script src="sombra/final.js?v=25"></script>
+<script src="sombra/sombra.js?v=25"></script>
 </body>
 </html>

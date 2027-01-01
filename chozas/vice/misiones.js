@@ -10,7 +10,9 @@ function crearMisiones({ trafico, policia, pon, volante }) {
 
   const MISIONES = [
     { id: 'uvas', icono: '🍇', nombre: 'Las 12 uvas en coche', texto: 'Recoge las 12 uvas por todo el pueblo antes de 7 minutos. Cuenta para el ranking.', limite: 420, libre: true, base: 1000, soloCoche: true,
-      puntos: () => uvas.map(u => u.s.nombre === 'Mi Pequeño Rincón' ? de(u.s.nombre, centro.entrada[0], centro.entrada[1]) : de(u.s.nombre, u.s.x, u.s.z)) },
+      puntos: () => uvas.map(u => u.s.nombre === 'Mi Pequeño Rincón' ? de(u.s.nombre, centro.entrada[0], centro.entrada[1])
+        : u.s.nombre === 'La fuente de la entrada' ? de(u.s.nombre, 565, -173)   // en la calle: la isleta no se pisa con el coche
+        : de(u.s.nombre, u.s.x, u.s.z)) },
     { id: 'paquete', icono: '📦', nombre: 'El paquete del Ayuntamiento', texto: 'Recoge el paquete en C.C. La Pocheca y llévalo al Ayuntamiento.', limite: 150, base: 300,
       puntos: () => [de('Recoge el paquete · La Pocheca', centro.entrada[0], centro.entrada[1]), de('Entrega en el Ayuntamiento', sitio('Ayuntamiento').x, sitio('Ayuntamiento').z)] },
     { id: 'futbol', icono: '⚽', nombre: 'Que empieza el partido', texto: 'Llega al campo de fútbol antes de que pite el árbitro.', limite: 80, base: 250,
@@ -26,6 +28,7 @@ function crearMisiones({ trafico, policia, pon, volante }) {
   const marcas = [];
   function marca(p) {
     const g = new THREE.Group(), h = new THREE.Mesh(haz, HAZ), a = new THREE.Mesh(aro, ARO); h.position.y = 12; a.position.y = 0.14; g.add(h, a);
+    if (FIESTA.reyes && !p.parado) { const r = FIESTA.regalo(); r.position.y = 1.5; g.add(r); }
     g.position.set(p.x, PISO(p.x, p.z), p.z); scene.add(g); marcas.push({ p, g, a });
   }
   const quitar = p => { for (let i = marcas.length - 1; i >= 0; i--) if (!p || marcas[i].p === p) { scene.remove(marcas[i].g); marcas.splice(i, 1); } };
@@ -61,7 +64,7 @@ function crearMisiones({ trafico, policia, pon, volante }) {
     suma(ganados); dejar(); campanadas(); cohetes();
     const record = (() => { try { const k = 'vice-' + m.id, a = +localStorage.getItem(k) || 0; if (!a || t < a) localStorage.setItem(k, t); return a; } catch (e) { return 0; } })();
     final.innerHTML = `<div class="caja"><img src="https://ebmagenciaia.es/assets/logo-ebm.webp" alt="EBM Agencia IA" class="logo">
-      <h1>${m.icono} ¡Misión cumplida!</h1><p class="grande">${reloj(t)}</p><p>${m.nombre} · +${ganados} puntos${record ? t < record ? ' · ¡récord tuyo!' : ` · tu récord: ${reloj(record)}` : ''}</p>
+      <h1>${m.id !== 'uvas' ? m.icono + ' ¡Misión cumplida!' : FIESTA.reyes ? '👑 ¡Han llegado los Reyes!' : '¡Feliz 2027! 🎆'}</h1><p class="grande">${reloj(t)}</p><p>${m.nombre} · +${ganados} puntos${record ? t < record ? ' · ¡récord tuyo!' : ` · tu récord: ${reloj(record)}` : ''}</p>
       <div class="apunte" hidden><input id="nombreVice" maxlength="24" placeholder="Tu nombre para el ranking" autocomplete="off"><button class="sec">Apuntarme</button></div>
       <div class="ranking"></div><button class="comparte">Compartir</button><button class="sec otra">Otra vez</button><button class="sec sigue">Seguir paseando</button></div>`;
     final.querySelector('.otra').onclick = () => { final.hidden = true; empezarMision(m.id); };
@@ -76,7 +79,7 @@ function crearMisiones({ trafico, policia, pon, volante }) {
         a.querySelector('button').onclick = () => { const n = $('nombreVice').value.trim(); if (!n) return; enviar({ a: 'nombre', id, n }).then(() => { a.hidden = true; ranking(tabla, id); }); };
       }).catch(() => { tabla.textContent = 'No se ha podido guardar en el ranking.'; });
     }
-    setTimeout(() => { final.hidden = false; }, 1400);
+    if (m.id === 'uvas') FIESTA.escena(() => { final.hidden = false; }, 2200); else setTimeout(() => { final.hidden = false; }, 1400);
   }
   function ranking(donde, mio) {
     enviar({ a: 'ranking', m: 'vice' }).then(r => r.json()).then(({ top }) => {

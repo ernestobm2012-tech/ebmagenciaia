@@ -7,6 +7,7 @@
 //   {a:"ranking", m:"sombra"} -> los 20 mejores de esta semana (más puntos y, a igualdad, menos tiempo)
 //   {a:"vice", t, p}  -> {id}   (las 12 uvas en coche de Chozas Vice; su ranking: {a:"ranking", m:"vice"}, de la semana)
 //   {a:"ranking", s:true}      -> como el primero, pero solo de esta semana (menú de juegos)
+//   Reyes (?v=reyes): {a:"reyes"|"reyes-sombra"|"reyes-vice"} como uvas, sombra y vice; su ranking con m igual, de la semana
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -42,13 +43,14 @@ Deno.serve(async (req) => {
     ((await db.from(table).select("id", { count: "exact", head: true }).eq("day", day).eq("visitor", visitor)).count ?? 0) >= max;
 
   if (body.a === "ranking") {
-    let q = db.from("juego_records").select("id, nombre, segundos, puntos", { count: "exact" }).eq("modo", body.m === "sombra" || body.m === "vice" ? body.m : "uvas");
-    if (body.m === "sombra" || body.m === "vice" || body.s === true) {
+    const modo = ["sombra", "vice", "reyes", "reyes-sombra", "reyes-vice"].includes(body.m as string) ? body.m as string : "uvas";
+    let q = db.from("juego_records").select("id, nombre, segundos, puntos", { count: "exact" }).eq("modo", modo);
+    if (modo !== "uvas" || body.s === true) {
       const lunes = new Date(`${day}T00:00:00Z`);
       lunes.setUTCDate(lunes.getUTCDate() - (lunes.getUTCDay() + 6) % 7);
       q = q.gte("day", lunes.toISOString().slice(0, 10));
     }
-    if (body.m === "sombra") q = q.order("puntos", { ascending: false });
+    if (modo === "sombra" || modo === "reyes-sombra") q = q.order("puntos", { ascending: false });
     const { data, count } = await q.order("segundos").order("created_at").limit(20);
     return new Response(JSON.stringify({ top: data ?? [], total: count ?? 0 }), { headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
   }
@@ -63,20 +65,20 @@ Deno.serve(async (req) => {
       } catch { /* sin origen */ }
     }
     await db.from("juego_visitas").insert({ day, visitor, referrer, device });
-  } else if (body.a === "uvas") {
+  } else if (body.a === "uvas" || body.a === "reyes") {
     const t = Math.round(Number(body.t));
     if (!(t >= 20 && t <= 86400) || await full("juego_records", 20)) return ok();
-    const { data } = await db.from("juego_records").insert({ day, visitor, segundos: t, device }).select("id").single();
+    const { data } = await db.from("juego_records").insert({ day, visitor, segundos: t, device, modo: body.a }).select("id").single();
     return new Response(JSON.stringify({ id: data?.id }), { headers: { ...CORS, "Content-Type": "application/json" } });
-  } else if (body.a === "sombra") {
+  } else if (body.a === "sombra" || body.a === "reyes-sombra") {
     const t = Math.round(Number(body.t)), p = Number(body.p), x = Math.round(Number(body.x)) || 0;
     if (!(t >= 60 && t <= 86400 && p >= 1200 && p <= 1800 && p % 50 === 0 && x >= 0 && x <= 999) || await full("juego_records", 20)) return ok();
-    const { data } = await db.from("juego_records").insert({ day, visitor, segundos: t, device, modo: "sombra", puntos: p, pillajes: x }).select("id").single();
+    const { data } = await db.from("juego_records").insert({ day, visitor, segundos: t, device, modo: body.a, puntos: p, pillajes: x }).select("id").single();
     return new Response(JSON.stringify({ id: data?.id }), { headers: { ...CORS, "Content-Type": "application/json" } });
-  } else if (body.a === "vice") {
+  } else if (body.a === "vice" || body.a === "reyes-vice") {
     const t = Math.round(Number(body.t)), p = Math.round(Number(body.p)) || 0;
     if (!(t >= 60 && t <= 420 && p >= 0 && p <= 20000) || await full("juego_records", 20)) return ok();
-    const { data } = await db.from("juego_records").insert({ day, visitor, segundos: t, device, modo: "vice", puntos: p }).select("id").single();
+    const { data } = await db.from("juego_records").insert({ day, visitor, segundos: t, device, modo: body.a, puntos: p }).select("id").single();
     return new Response(JSON.stringify({ id: data?.id }), { headers: { ...CORS, "Content-Type": "application/json" } });
   } else if (body.a === "nombre" && typeof body.id === "string" && typeof body.n === "string") {
     const nombre = body.n.replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 24);

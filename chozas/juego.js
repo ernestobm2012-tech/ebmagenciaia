@@ -170,6 +170,7 @@ CULTURA.preparar(edificios);
 PISTAS.preparar(edificios);
 prepararIglesia(edificios);
 ENTRADA.preparar(edificios);
+ERMITA.preparar(edificios);
 
 // ---------- comercios (con el nombre cambiado) ----------
 const TOLDOS = [0xb8322a, 0x1f6b4f, 0x1f4f86, 0xc98512, 0x6b3b7a, 0x2b2f33];
@@ -240,7 +241,7 @@ for (const ed of edificios) {
       quad(t, [ax, y0, a_], [ax, y1, a_], [bx, y1, bz], [bx, y0, bz], color, mat);
     };
     const vidrio = () => az() < 0.34 ? 'cristalLuz' : 'cristal';
-    if (est && ENTRADA.fachada(est, c, h, plantas, hueco)) continue;
+    if (est && (est.nombre === 'ermita' || ENTRADA.fachada(est, c, h, plantas, hueco))) continue;
     for (const s_ of c.tiendas) {
       hueco(s_.u, s_.w, 0, 2.45, 0x2a2f33, 1);
       hueco(s_.u - s_.w * 0.3, s_.w * 0.34, 0.6, 2.3, 0x88a9bd, 2, 'cristalLuz');
@@ -565,6 +566,7 @@ function cartel(texto, x, y, z, ancho = 13) {
 crearMonumentos(scene, M.a.filter(z => z[0] === 'z').map(z => pts(z[2])).filter(r => !PLAZA.ocupaPlaza(r.reduce((t, p) => t + p[0], 0) / r.length, r.reduce((t, p) => t + p[1], 0) / r.length)), meter);
 if (iglesia) cartel('Iglesia de Sta. María Magdalena', 52, 17, 106, 17);
 if (ayunto) cartel('Ayuntamiento', ayunto.cx, 14, ayunto.cz, 11);
+ERMITA.crear({ scene, cartel });
 // porterías del campo de fútbol
 for (const dx of [-45, 45]) {
   const g = new THREE.Group(); g.position.set(662 + dx, 0, 299); scene.add(g);
@@ -824,9 +826,10 @@ function cambiarBici() { if (enCoche) bajarCoche(); enBici = !enBici; bici.visib
 $('bbici').onclick = cambiarBici;
 function ganar() {
   marcador(); modo = 'fin'; let mejor = 0;
-  try { mejor = +localStorage.getItem('chozas-mejor') || 0; if (!mejor || tiempo < mejor) localStorage.setItem('chozas-mejor', tiempo); } catch (e) {}
+  const clave = window.FIESTA && FIESTA.reyes ? 'chozas-mejor-reyes' : 'chozas-mejor';
+  try { mejor = +localStorage.getItem(clave) || 0; if (!mejor || tiempo < mejor) localStorage.setItem(clave, tiempo); } catch (e) {}
   $('resumen').textContent = `Las 12 uvas en ${reloj(tiempo)}. ` + (!mejor ? 'Primer récord del pueblo.' : tiempo < mejor ? `¡Nuevo récord! Antes: ${reloj(mejor)}.` : `Tu récord: ${reloj(mejor)}.`);
-  REGISTRO.uvas(tiempo); MUSICA.parar(); setTimeout(MUSICA.arrancar, 10000); campanadas(); cohetes(); setTimeout(() => { if (modo === 'fin') $('fin').hidden = false; }, 4000);
+  REGISTRO.uvas(tiempo); MUSICA.parar(); setTimeout(MUSICA.arrancar, 10000); campanadas(); cohetes(); FIESTA.escena(() => { if (modo === 'fin') $('fin').hidden = false; }, 4000);
 }
 
 // ---------- fuegos artificiales ----------

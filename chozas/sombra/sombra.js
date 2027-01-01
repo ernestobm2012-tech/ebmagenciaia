@@ -412,7 +412,7 @@
       if (cogidas_ === 12 && !ganado) {
         ganado = true; const datos = { segundos: Math.round(crono), puntos: puntos_, pillajes, limpias };
         modo = 'fin'; son.campana(); cohetes(); final_.ganar(datos);
-        setTimeout(() => { if (modo === 'fin') document.getElementById('fin').hidden = false; }, 2800);
+        FIESTA.escena(() => { if (modo === 'fin') document.getElementById('fin').hidden = false; }, 2800);
       }
     }
     if (c.t > 0.65) coger = null;

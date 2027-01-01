@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Chozas de Canales · Modo sombra">
+<meta property="og:description" content="El pueblo de noche, con niebla. Trepa por las casas.">
+<title>Chozas de Canales · Modo sombra</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#9fd0f0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1d2a33;touch-action:none}
+canvas{display:block}
+#c{position:fixed;inset:0;width:100%;height:100%}
+.pill{position:fixed;background:rgba(255,255,255,.9);border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#top{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
+#calle{left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));background:#1f5fa8;color:#fff;white-space:nowrap;transition:opacity .3s}
+#mini{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:118px;height:118px;border-radius:50%;border:4px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.25);background:#d9caa3}
+#joy{position:fixed;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.7);left:calc(22px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));pointer-events:none}
+#knob{position:absolute;width:54px;height:54px;left:31px;top:31px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.btn{position:fixed;right:calc(18px + env(safe-area-inset-right));width:66px;height:66px;border-radius:50%;border:0;background:#fff;font-size:30px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#bbici{bottom:calc(30px + env(safe-area-inset-bottom))}
+#bbici.on{background:#ffd23f}
+#bmapa{bottom:calc(108px + env(safe-area-inset-bottom))}
+#bcoche{bottom:calc(186px + env(safe-area-inset-bottom))}
+#bcoche.on{background:#ffd23f}
+.arriba{position:fixed;left:calc(10px + env(safe-area-inset-left));width:46px;height:46px;border-radius:50%;border:0;background:#fff;font-size:22px;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+#baerea{top:calc(56px + env(safe-area-inset-top))}
+#bnoche{top:calc(110px + env(safe-area-inset-top))}
+#bnota{top:calc(164px + env(safe-area-inset-top))}
+#bmusica{top:calc(218px + env(safe-area-inset-top))}
+.arriba.on{background:#ffd23f}
+input#nombre{width:100%;box-sizing:border-box;border:2px solid #cbbfa8;border-radius:12px;padding:10px;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text;touch-action:auto}
+textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;padding:10px;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text;touch-action:auto}
+#lista{margin-top:10px;font-size:13px;text-align:left;color:#445}
+#aviso{left:50%;transform:translateX(-50%);top:calc(142px + env(safe-area-inset-top));opacity:0;transition:opacity .35s;pointer-events:none;width:max-content;max-width:60vw;text-align:center;border-radius:16px}
+.velo{position:fixed;inset:0;background:rgba(10,25,45,.62);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.caja{background:#fff;border-radius:20px;padding:22px;max-width:420px;width:100%;text-align:center;max-height:100%;overflow:auto}
+.caja h1{font-size:30px;line-height:1.05;margin-bottom:8px;color:#8a3b22}
+.caja p{font-size:15px;line-height:1.4;margin:8px 0}
+.caja button{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:800;margin-top:10px;background:#8a3b22;color:#fff}
+.caja button.sec{background:#eee4d3;color:#1d2a33}
+.caja small{display:block;margin-top:12px;font-size:11px;color:#667}
+.ranking{font-size:14px;margin-top:8px;color:#445}
+.ranking table{width:100%;border-collapse:collapse;text-align:left}
+.ranking td{padding:4px 6px;border-bottom:1px solid #eee4d3}
+.ranking td:first-child{width:34px;text-align:center}
+.ranking td:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.ranking tr.yo{background:#ffe9a8;font-weight:800}
+#grande{display:none}
+#grande canvas{width:min(94vw,86vh);height:min(94vw,86vh);border-radius:16px;background:#d9caa3}
+[hidden]{display:none!important}
+#bsalto{bottom:calc(30px + env(safe-area-inset-bottom));width:84px;height:84px;background:#8a1c22;border:2px solid #d9b565}
+#bmapa{bottom:calc(126px + env(safe-area-inset-bottom))}
+#bbici,#bcoche,#baerea,#bnoche,#bnota,#bmusica{display:none}
+#sombraVelo{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 45%,rgba(2,5,12,.75) 100%)}
+.caja{background:#14171f;color:#e9e2d0;border:1px solid #8a6a2f}.caja h1{color:#d9b565}.caja small{color:#8b8f9c}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="pill" id="top">🍇 0/12 · 0:00</div>
+<div class="pill" id="calle" style="opacity:0"></div>
+<canvas id="mini" width="236" height="236"></canvas>
+<div id="joy"><div id="knob"></div></div>
+<button class="btn" id="bmapa" aria-label="Mapa">🗺️</button>
+<button class="btn" id="bbici" aria-label="Bici">🚲</button>
+<button class="btn" id="bcoche" aria-label="Coche">🚗</button>
+<div class="pill" id="aviso"></div>
+<button class="arriba" id="baerea" aria-label="Vista aérea">🦅</button>
+<button class="arriba" id="bnoche" aria-label="Noche o día">🌙</button>
+<button class="arriba" id="bnota" aria-label="Apuntar una corrección">📝</button>
+<button class="arriba" id="bmusica" aria-label="Música">🎵</button>
+<div class="velo" id="notas" hidden><div class="caja">
+  <h1>Nota de corrección</h1><p id="donde"></p>
+  <textarea id="texto" placeholder="Ej.: esta casa es blanca, con la puerta verde y dos balcones"></textarea>
+  <button id="guardar">Guardar nota</button>
+  <button class="sec" id="copiar">Copiar todas las notas</button>
+  <button class="sec" id="cerrar">Cerrar</button>
+  <div id="lista"></div>
+  <textarea id="todas" readonly hidden></textarea>
+</div></div>
+<div class="velo" id="grande"><canvas width="900" height="900"></canvas></div>
+<div class="velo" id="menu"><div class="caja">
+  <h1>Chozas de Canales<br>Modo sombra</h1>
+  <p>El pueblo de noche, con niebla. Las farolas se funden a tu paso.</p>
+  <p>Camina <b>contra una pared</b> para trepar. Con <b>⤴️</b> saltas entre tejados o te sueltas. Busca los carros de paja.</p>
+  <button id="jugar">Entrar 🗡️</button>
+  <button id="pasear" hidden></button><button id="branking" hidden></button><div id="ranking"></div>
+  <small>Calles: © OpenStreetMap y Overture Maps (ODbL). Casas: © D. G. del Catastro. Cuestas: MDT05 © IGN (CC BY 4.0).</small>
+</div></div>
+<div class="velo" id="fin" hidden><div class="caja">
+  <h1>¡Feliz 2027! 🎆</h1><p id="resumen"></p>
+  <div id="marca" hidden><p id="marcaTexto"></p><input id="nombre" maxlength="24" placeholder="Tu nombre" autocomplete="off" hidden><button id="apuntar" hidden>Apuntarme</button></div>
+  <div id="rankingFin" class="ranking"></div>
+  <button id="otra">Jugar otra vez</button><button class="sec" id="seguir">Seguir paseando</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="mapa.js?v=17"></script>
+<script src="relieve.js?v=17"></script>
+<script src="centro.js?v=17"></script>
+<script src="colegio.js?v=17"></script>
+<script src="plaza.js?v=17"></script>
+<script src="cultura.js?v=17"></script>
+<script src="pistas.js?v=17"></script>
+<script src="monumentos.js?v=17"></script>
+<script>window.REGISTRO={uvas(){}};window.MUSICA={arrancar(){},parar(){}};</script>
+<script src="juego.js?v=17"></script>
+<script src="sombra/sombra.js?v=17"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 'use strict';
-// Chozas Assassin (antes «modo sombra»): pantalla de victoria, ranking de la semana y tarjeta para compartir con el logo de EBM.
+// Chozas Creed (antes «modo sombra»): pantalla de victoria, ranking de la semana y tarjeta para compartir con el logo de EBM.
 function crearFinal() {
   const URL_ = 'https://rhjbpkaesobsbnkvioyh.supabase.co/functions/v1/juego';
   const $f = id => document.getElementById(id);
@@ -42,7 +42,7 @@ function crearFinal() {
       g.drawImage(logo, 540 - w / 2, 110, w, h);
     } else texto('EBM Agencia IA', 220, 90, '#fff');
     texto('Chozas de Canales', 490, 84, '#d9b565');
-    texto('Chozas Assassin', 560, 48, '#e9e2d0', 600);
+    texto('Chozas Creed', 560, 48, '#e9e2d0', 600);
     texto('🍇 Las 12 uvas en', 700, 50, '#e9e2d0', 600);
     texto(tiempo(datos.segundos), 880, 200, '#fff', 900);
     texto(`⭐ ${datos.puntos} puntos`, 990, 70, '#d9b565');

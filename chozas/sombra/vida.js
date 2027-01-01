@@ -28,7 +28,6 @@ function crearVida({ son, alPillar }) {
   };
   for (const c of calles) for (let i = 0, ant = null; i < c.p.length; i++) {
     const [x, z] = c.p[i];
-    if (Math.abs(x - 30) > 220 || Math.abs(z) > 220) { ant = null; continue; }
     const n = nodo(x, z);
     if (ant && ant !== n) { n.u.add(ant); ant.u.add(n); }
     ant = n;
@@ -59,7 +58,8 @@ function crearVida({ son, alPillar }) {
   }
 
   // ---------- zonas prohibidas ----------
-  const ZONAS = [{ x: 6, z: -87, r: 9, nombre: 'el Ayuntamiento' }, { x: 55, z: 123, r: 12, nombre: 'la iglesia' }];
+  const ZONAS = [{ x: 6, z: -87, r: 9, nombre: 'el Ayuntamiento' }, { x: 55, z: 123, r: 12, nombre: 'la iglesia' },
+    { x: -384, z: 494, r: 13, nombre: 'el Centro de salud' }, { x: 576, z: -180, r: 14, nombre: 'la fuente de la entrada' }, { x: 250, z: 89, r: 11, nombre: 'la Casa de la Cultura' }];
   {
     const p = [], postes = [];
     for (const q of ZONAS) {
@@ -151,6 +151,20 @@ function crearVida({ son, alPillar }) {
     [[24, -41], [80, 2]], [[30, -98], [110, -75]], [[23, 10], [35, 80]]]) {
     const ruta = ronda(pts_), i = az() * (ruta.length - 1) | 0;
     gente.push(alguien({ x: ruta[i][0], z: ruta[i][1], ruta, i, guardia: true, vel: 1.25, alto: 1.06, ojo: 0, estado: 'ronda', sinVer: 0, vuelta: null }));
+  }
+  // y por el resto del pueblo: dos guardias en las zonas rojas de fuera de la plaza y uno en cada sitio con uvas
+  const lejos = [...ZONAS.slice(2).map(q => ({ x: q.x, z: q.z, n: 2 })),
+    ...sitios.filter(s => Math.hypot(s.x - 30, s.z) > 150 && !ZONAS.some(q => Math.hypot(s.x - q.x, s.z - q.z) < 60)).map(s => ({ x: s.x, z: s.z, n: 1 }))];
+  for (const q of lejos) {
+    const junto = nodos.filter(p => Math.hypot(p.x - q.x, p.z - q.z) < 45 && !ocupado(p.x, p.z)).sort((a, b) => Math.atan2(a.z - q.z, a.x - q.x) - Math.atan2(b.z - q.z, b.x - q.x));
+    if (junto.length < 2) continue;
+    for (let k = 0; k < q.n; k++) {
+      const a = junto[k % junto.length], b = junto[(k + (junto.length >> 1)) % junto.length];
+      const ruta = ronda([[a.x, a.z], [q.x, q.z], [b.x, b.z]]), i = k * (ruta.length - 1) / q.n | 0;
+      gente.push(alguien({ x: ruta[i][0], z: ruta[i][1], ruta, i, guardia: true, vel: 1.25, alto: 1.06, ojo: 0, estado: 'ronda', sinVer: 0, vuelta: null }));
+    }
+    const a = junto[0];
+    gente.push(alguien({ x: a.x, z: a.z, ruta: ronda([[a.x, a.z], [q.x, q.z]]), i: 0, mujer: az() < 0.5 }));
   }
   const guardias = gente.filter(g => g.guardia);
   for (const g of gente) { g.y = PISO(g.x, g.z); g.inicio = { x: g.x, z: g.z, i: g.i, dir: g.dir }; }

@@ -310,9 +310,7 @@
   };
   {
     const de_ = nombre => sitios.find(s => s.nombre === nombre);
-    const lista = ['Ayuntamiento', 'La iglesia', 'Calle Mayor', 'Casa de la Cultura', 'Mi Pequeño Rincón'].map(n => ({ nombre: n, x: de_(n).x, z: de_(n).z, alto: 0 }));
-    const [ex, ez] = enCalle(-55, -130);
-    lista.push({ nombre: calleDe(ex, ez), x: ex, z: ez, alto: 0 });
+    const lista = ['Ayuntamiento', 'La iglesia', 'La fuente de la entrada', 'Casa de la Cultura', 'Mi Pequeño Rincón', 'Centro de salud', 'Plaza Rocanales'].map(n => ({ nombre: n, x: de_(n).x, z: de_(n).z, alto: 0 }));
     const usados = new Set();
     const sirve = e => e.tipo === 0 && e.r.length > 2 && e.h >= 3 && e.h <= 8.5 && e.area > 60 && e.area < 400 && !usados.has(e) && dentroDe(e.r, e.cx, e.cz) &&
       e.r.some(([ax, az_], i) => {                       // que tenga al menos una fachada libre por donde subir
@@ -321,7 +319,7 @@
         if (dentroDe(e.r, mx + nx * 0.3, mz + nz * 0.3)) { nx = -nx; nz = -nz; }
         return L > 4 && !ocupado(mx + nx * 2, mz + nz * 2);
       });
-    for (const [x, z] of [[-20, -45], [50, -60], [40, 35], [-55, 60], [100, -25]]) {
+    for (const [x, z] of [[50, -60], [40, 35], [-55, 60], [100, -25]]) {
       let mejor = null, m = 1e9;
       for (const e of edificios) { const d = (e.cx - x) ** 2 + (e.cz - z) ** 2; if (d < m && sirve(e)) { m = d; mejor = e; } }
       if (!mejor) continue;

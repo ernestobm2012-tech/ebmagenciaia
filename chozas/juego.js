@@ -169,6 +169,7 @@ PLAZA.preparar(edificios);
 CULTURA.preparar(edificios);
 PISTAS.preparar(edificios);
 prepararIglesia(edificios);
+ENTRADA.preparar(edificios);
 
 // ---------- comercios (con el nombre cambiado) ----------
 const TOLDOS = [0xb8322a, 0x1f6b4f, 0x1f4f86, 0xc98512, 0x6b3b7a, 0x2b2f33];
@@ -217,8 +218,9 @@ for (const ed of edificios) {
   if (tipo === 5) continue;
   const t = trozo(cx, cz);
   let s = ed.ref || (rnd() * 9972 | 0) + 1; const az = () => (s = (s * 16807) % 2147483647) / 2147483647; az(); az();
+  const est = ed.estilo;
   const pared = tipo === 3 ? 0xcfd2d4 : PAREDES[az() * PAREDES.length | 0];
-  const teja = tipo === 3 ? 0x9aa0a6 : ed.tejado != null ? mezcla(ed.tejado, TEJAS[az() * TEJAS.length | 0], 0.55) : TEJAS[az() * TEJAS.length | 0];
+  const teja = est ? est.teja : tipo === 3 ? 0x9aa0a6 : ed.tejado != null ? mezcla(ed.tejado, TEJAS[az() * TEJAS.length | 0], 0.55) : TEJAS[az() * TEJAS.length | 0];
   const az_ = az(), material = tipo === 3 ? 'liso' : az_ < 0.55 ? 'revoco' : az_ < 0.82 ? 'ladrillo' : 'piedra';
   const tono = material === 'ladrillo' ? [0xc4704a, 0xb05f40, 0xcf8660][az() * 3 | 0] : material === 'piedra' ? [0xd8c6a4, 0xc9b690][az() * 2 | 0] : pared;
   const marco = [0xfbf7ee, 0x6b4a32, 0xfbf7ee, 0x3f5f46][az() * 4 | 0], portal = [0x6b4128, 0x3f5f46, 0x7a2f28, 0x2f4a63][az() * 4 | 0];
@@ -228,8 +230,8 @@ for (const ed of edificios) {
   for (const c of caras) {
     if (!c || c.base >= h - 0.3) continue;   // pared pegada a otra casa: no se ve
     const { p, q, L, ux, uz, base } = c;
-    quad(t, [p[0], base, p[1]], [p[0], h, p[1]], [q[0], h, q[1]], [q[0], base, q[1]], barrio ? 0xffa878 : tono, barrio ? 'ladrillo' : material);
-    if (!base && !barrio) quad(t, [p[0], 0, p[1]], [p[0], 0.55, p[1]], [q[0], 0.55, q[1]], [q[0], 0, q[1]], 0x9c8a74, 'piedra');
+    quad(t, [p[0], base, p[1]], [p[0], h, p[1]], [q[0], h, q[1]], [q[0], base, q[1]], barrio ? 0xffa878 : est ? est.tono : tono, barrio ? 'ladrillo' : est ? est.material : material);
+    if (!base && !barrio) quad(t, [p[0], 0, p[1]], [p[0], 0.55, p[1]], [q[0], 0.55, q[1]], [q[0], 0, q[1]], est ? est.zocalo : 0x9c8a74, 'piedra');
     quad(t, [p[0], h - 0.22, p[1]], [p[0], h, p[1]], [q[0], h, q[1]], [q[0], h - 0.22, q[1]], 0x8e5a40);
     if (c.propia) continue;   // fachada dibujada aparte (plaza.js)
     const hueco = (u, ancho, y0, y1, color, sep, mat) => {
@@ -238,6 +240,7 @@ for (const ed of edificios) {
       quad(t, [ax, y0, a_], [ax, y1, a_], [bx, y1, bz], [bx, y0, bz], color, mat);
     };
     const vidrio = () => az() < 0.34 ? 'cristalLuz' : 'cristal';
+    if (est && ENTRADA.fachada(est, c, h, plantas, hueco)) continue;
     for (const s_ of c.tiendas) {
       hueco(s_.u, s_.w, 0, 2.45, 0x2a2f33, 1);
       hueco(s_.u - s_.w * 0.3, s_.w * 0.34, 0.6, 2.3, 0x88a9bd, 2, 'cristalLuz');
@@ -331,6 +334,7 @@ tiendas.push({ nombre: 'C.C. La Pocheca', x: centro.entrada[0], z: centro.entrad
 PLAZA.crear({ scene, quad, trozo, meter, pieza });
 CULTURA.crear({ scene, quad, trozo, meter, pieza });
 PISTAS.crear({ scene, quad, trozo, meter, pieza });
+ENTRADA.crear({ scene, trozo, tri, quad, meter });
 for (const [nombre, x, z] of [['Bar Pilata', 29, -40], ['Coja Rurel', 20, -47], ['Formacia', 20, -31]]) tiendas.push({ nombre, x, z, ox: 0, oz: 1 });
 
 // ---------- suelo, calles y zonas ----------
@@ -584,13 +588,11 @@ const SITIOS = [
   ['El colegio', -141, 450], ['Ayuntamiento', 12, -94], ['La iglesia', 55, 106],
   ['Centro de salud', -392, 490], ['Casa de la Cultura', 253, 87], ['Mi Pequeño Rincón', -226.4, 220.4],
   ['Parque de las Espigas', -232, -533], ['Las pistas', -359, 84], ['Parque infantil del oeste', -571, 74],
-  ['Parque infantil del sur', -254, 279], ['Campo de fútbol', 662, 299], ['Calle Mayor', 0, 0]
+  ['Campo de fútbol', 662, 299], ['La fuente de la entrada', ...ENTRADA.UVA], ['Plaza Rocanales', 36, -24]
 ];
-const mayor = calles.find(c => c.nombre === 'Calle Mayor');
-if (mayor) { const p = mayor.p[mayor.p.length >> 1]; SITIOS[11][1] = p[0]; SITIOS[11][2] = p[1]; }
 // la de Mi Pequeño Rincón va dentro del centro comercial, en su puerta: no se arrastra a la calle
-const sitios = SITIOS.map(([nombre, x, z]) => { const [px, pz] = nombre === 'Mi Pequeño Rincón' ? [x, z] : enCalle(x, z); return { nombre, x: px, z: pz }; });
-for (const s of sitios) if (!['Ayuntamiento', 'La iglesia', 'Calle Mayor'].includes(s.nombre)) cartel(s.nombre, s.x, 8.5, s.z, 10);
+const sitios = SITIOS.map(([nombre, x, z]) => { const [px, pz] = nombre === 'Mi Pequeño Rincón' || nombre === 'La fuente de la entrada' ? [x, z] : enCalle(x, z); return { nombre, x: px, z: pz }; });
+for (const s of sitios) if (!['Ayuntamiento', 'La iglesia'].includes(s.nombre)) cartel(s.nombre, s.x, 8.5, s.z, 10);
 
 // ---------- uvas ----------
 const geoUva = new THREE.SphereGeometry(0.34, 10, 8);

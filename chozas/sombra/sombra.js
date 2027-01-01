@@ -73,6 +73,7 @@
 
   // ---------- trepar ----------
   const cima = (e, x, z) => {           // altura del tejado (o de la tapia) en un punto, sobre el terreno
+    if (e.tipo === 7) return e.h + Math.max(0, Math.min(1.8, (3.32 - Math.max(Math.abs(x - TORRE[0]), Math.abs(z - TORRE[1]))) * 0.88));   // chapitel de la torre
     if (e.r.length === 2) return 2.15;
     if (!e.h) return 99;                 // lo que no se sabe cuánto mide, no se trepa
     if (e.tipo === 1 || e.tipo === 2 || e.tipo === 3 || e.tipo === 5 || !e.area || e.area <= 18 || e.area >= 420 || e.r.length > 10) return e.h;
@@ -130,6 +131,21 @@
     return h;
   }
 
+  // ---------- la torre de la iglesia, que sí se trepa ----------
+  const TORRE = [36, 100], cuadro_t = m => [[TORRE[0] - m, TORRE[1] - m], [TORRE[0] + m, TORRE[1] - m], [TORRE[0] + m, TORRE[1] + m], [TORRE[0] - m, TORRE[1] + m]];
+  const bloque = (m, h, tipo) => ({ r: cuadro_t(m), x0: TORRE[0] - m, x1: TORRE[0] + m, z0: TORRE[1] - m, z1: TORRE[1] + m, h, tipo, plantas: 0, cx: TORRE[0], cz: TORRE[1] });
+  const torre = bloque(3.6, 24.6, 7);
+  {
+    const iglesia = cerca(54, 106).find(e => e.tipo === 1 && e.r.length > 2 && dentroDe(e.r, 54, 106));
+    if (iglesia) {        // la planta de la iglesia sin la torre, que va aparte
+      iglesia.r = [[74.1, 114], [74, 105.1], [72.9, 105.1], [72.5, 101.2], [68.9, 99.2], [68.9, 96.1], [39.7, 96.8], [39.7, 103.6], [41, 114.9], [48.1, 114.4], [48.2, 119.9], [74.3, 117.1]];
+      iglesia.caras = null; iglesia.x0 = 39.7;
+    }
+    meter(torre); meter(bloque(1.2, 29, 1));     // el segundo es el cuerpecillo de arriba: ahí ya no se pasa
+  }
+  // la torre se estrecha según se sube
+  const ajustaTorre = () => { torre.r = cuadro_t(alt < 13 ? 3.6 : alt < 18.15 ? 3.3 : 3.1); };
+
   // ---------- botón de salto ----------
   const boton = document.createElement('button');
   boton.className = 'btn'; boton.id = 'bsalto'; boton.textContent = '⤴️'; boton.setAttribute('aria-label', 'Saltar');
@@ -142,6 +158,13 @@
   for (const [x0, z0] of [[12, -94], [55, 106], [20, -40], [-226, 220], [253, 87]]) {
     let [x, z] = enCalle(x0 + 5, z0 + 5);
     const g = new THREE.Group(); g.position.set(x, RELIEVE(x, z), z); scene.add(g);
+    caja(2.4, 0.35, 1.6, CUERO, 0, 0.65, 0, g);
+    const paja = pon(new THREE.SphereGeometry(1.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), tela(0xc9a54a), 0, 0.8, 0, g); paja.scale.set(1, 0.8, 0.68);
+    for (const dx of [-0.75, 0.75]) for (const dz of [-0.86, 0.86]) pon(new THREE.TorusGeometry(0.42, 0.07, 6, 14), OSCURO, dx, 0.45, dz, g);
+    carros.push([x, z]);
+  }
+  {   // y uno al pie de la torre, para tirarse desde arriba
+    const x = 35, z = 92.5, g = new THREE.Group(); g.position.set(x, RELIEVE(x, z), z); scene.add(g);
     caja(2.4, 0.35, 1.6, CUERO, 0, 0.65, 0, g);
     const paja = pon(new THREE.SphereGeometry(1.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), tela(0xc9a54a), 0, 0.8, 0, g); paja.scale.set(1, 0.8, 0.68);
     for (const dx of [-0.75, 0.75]) for (const dz of [-0.86, 0.86]) pon(new THREE.TorusGeometry(0.42, 0.07, 6, 14), OSCURO, dx, 0.45, dz, g);
@@ -246,6 +269,38 @@
   bs.addEventListener('pointerdown', e => { e.preventDefault(); agacha(!sigilo); });
   addEventListener('keydown', e => { if (e.code === 'KeyC') agacha(!sigilo); });
 
+  // ---------- dónde están las 12 uvas: en la calle, en tejados y en la torre ----------
+  const calleDe = (x, z) => {
+    let m = 1e9, n = '';
+    for (const c of calles) for (const [px, pz] of c.p) { const d = (px - x) ** 2 + (pz - z) ** 2; if (d < m && c.nombre) { m = d; n = c.nombre; } }
+    return n;
+  };
+  {
+    const de_ = nombre => sitios.find(s => s.nombre === nombre);
+    const lista = ['Ayuntamiento', 'La iglesia', 'Calle Mayor', 'Casa de la Cultura', 'Mi Pequeño Rincón'].map(n => ({ nombre: n, x: de_(n).x, z: de_(n).z, alto: 0 }));
+    const [ex, ez] = enCalle(-55, -130);
+    lista.push({ nombre: calleDe(ex, ez), x: ex, z: ez, alto: 0 });
+    const usados = new Set();
+    const sirve = e => e.tipo === 0 && e.r.length > 2 && e.h >= 3 && e.h <= 8.5 && e.area > 60 && e.area < 400 && !usados.has(e) && dentroDe(e.r, e.cx, e.cz) &&
+      e.r.some(([ax, az_], i) => {                       // que tenga al menos una fachada libre por donde subir
+        const [bx, bz] = e.r[(i + 1) % e.r.length], mx = (ax + bx) / 2, mz = (az_ + bz) / 2, L = Math.hypot(bx - ax, bz - az_);
+        let nx = -(bz - az_) / L, nz = (bx - ax) / L;
+        if (dentroDe(e.r, mx + nx * 0.3, mz + nz * 0.3)) { nx = -nx; nz = -nz; }
+        return L > 4 && !ocupado(mx + nx * 2, mz + nz * 2);
+      });
+    for (const [x, z] of [[-20, -45], [50, -60], [40, 35], [-55, 60], [100, -25]]) {
+      let mejor = null, m = 1e9;
+      for (const e of edificios) { const d = (e.cx - x) ** 2 + (e.cz - z) ** 2; if (d < m && sirve(e)) { m = d; mejor = e; } }
+      if (!mejor) continue;
+      usados.add(mejor);
+      lista.push({ nombre: `Tejado de ${calleDe(mejor.cx, mejor.cz)}`, x: mejor.cx, z: mejor.cz, alto: apoyo(mejor.cx, mejor.cz, 99) });
+    }
+    lista.push({ nombre: 'Lo alto de la torre', x: TORRE[0] + 2.35, z: TORRE[1], alto: cima(torre, TORRE[0] + 2.35, TORRE[1]) });
+    uvas.forEach((u, i) => { u.s = lista[i] || u.s; u.m.position.set(u.s.x, RELIEVE(u.s.x, u.s.z) + (u.s.alto || 0) + 1.35, u.s.z); });
+  }
+  // el mapa pequeño y el grande enseñan las uvas que faltan
+  const comoJugando = f => () => { const m = modo; if (m !== 'menu') modo = 'juego'; f(); modo = m; };
+
   // ---------- uvas: cogerlas con la mano, con brillo dorado ----------
   let cogidas_ = 0, coger = null;
   const destellos = [];
@@ -281,14 +336,16 @@
     }
   }
   let crono = 0, segundo = -1, pillajes = 0;
-  const rotulo_ = () => { document.getElementById('top').textContent = `⏱ ${reloj(crono)} · 🍇 ${cogidas_}/12`; };
+  let puntos_ = 0, limpias = 0, manchado_ = false, ganado = false;
+  const rotulo_ = () => { document.getElementById('top').textContent = `⏱ ${reloj(crono)} · 🍇 ${cogidas_}/12 · ⭐ ${puntos_}`; };
+  const final_ = crearFinal();
 
   // ---------- vecinos, palomas y guardias ----------
   const negro = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'pillado' }));
   let preso = -1;                                   // segundos desde que te han pillado
   const vida = crearVida({ son, alPillar: () => {
     if (preso >= 0) return;
-    preso = 0; pillajes++; crono += 30; rotulo_(); son.pillado();
+    preso = 0; pillajes++; manchado_ = true; if (!ganado) crono += 30; rotulo_(); son.pillado();
     negro.innerHTML = '<div><b>⛓️ ¡Te han pillado!</b><span>Vuelves a la plaza · +30 s</span></div>'; negro.classList.add('on');
     try { navigator.vibrate && navigator.vibrate([60, 60, 120]); } catch (e) {}
   } });
@@ -303,9 +360,9 @@
   function uvasSombra(dt, ahora) {
     for (const u of uvas) {
       if (u.cogida) continue;
-      const base = RELIEVE(u.s.x, u.s.z);
+      const base = RELIEVE(u.s.x, u.s.z) + (u.s.alto || 0);
       u.m.rotation.y += dt * 1.6; u.m.position.y = base + 1.35 + Math.sin(ahora / 350) * 0.08;
-      if (!coger && modo !== 'menu' && Math.hypot(u.s.x - pos.x, u.s.z - pos.z) < 1.7 && Math.abs(pos.y - base) < 2) {
+      if (!coger && modo === 'paseo' && preso < 0 && Math.hypot(u.s.x - pos.x, u.s.z - pos.z) < 1.7 && Math.abs(pos.y - base) < 2) {
         u.cogida = true; u.m.children[u.m.children.length - 1].visible = false;
         coger = { u, t: 0, x: pos.x, z: pos.z, hecho: false }; agacha(false);
       }
@@ -314,10 +371,18 @@
     const c = coger; c.t += dt;
     if (c.t < 0.5) { pos.x = c.x; pos.z = c.z; jugador.rotation.y = Math.atan2(c.u.s.x - c.x, c.u.s.z - c.z) + 0.25; }
     if (!c.hecho && c.t > 0.3) {
-      c.hecho = true; cogidas_++; rotulo_();
+      c.hecho = true; cogidas_++;
+      const limpia = !manchado_ && !vida.estado.cazando;        // sin que te hayan pillado desde la anterior ni te persigan
+      manchado_ = false; puntos_ += limpia ? 150 : 100; if (limpia) limpias++;
+      rotulo_();
       const p = c.u.m.position; estallido(p.x, p.y + 0.4, p.z); c.u.m.visible = false;
       son.uva();
-      avisar(`🍇 ${c.u.s.nombre} (${cogidas_}/12)`);
+      avisar(`🍇 ${c.u.s.nombre} · ${limpia ? '+150 ¡limpia!' : '+100'}`);
+      if (cogidas_ === 12 && !ganado) {
+        ganado = true; const datos = { segundos: Math.round(crono), puntos: puntos_, pillajes, limpias };
+        modo = 'fin'; son.campana(); cohetes(); final_.ganar(datos);
+        setTimeout(() => { if (modo === 'fin') document.getElementById('fin').hidden = false; }, 2800);
+      }
     }
     if (c.t > 0.65) coger = null;
   }
@@ -346,9 +411,9 @@
   renderer.render = (esc, c) => {
     const ahora = performance.now(), dt = Math.min(0.05, (ahora - antes_) / 1000); antes_ = ahora; t += dt; sinPared += dt;
     if (preso >= 0) { joy.x = joy.y = 0; for (const k in teclas) teclas[k] = 0; pos.x = ux; pos.z = uz; quiereSaltar = false; }
-    prisionero(dt);
-    if (modo !== 'menu' && preso < 0) { crono += dt; if ((crono | 0) !== segundo) { segundo = crono | 0; rotulo_(); } }
-    if (Math.hypot(pos.x - ux, pos.z - uz) > 12) { alt = vy = 0; camLista = false; ux = pos.x; uz = pos.z; corona = null; rueda = -1; }   // si se ha saltado de sitio, al suelo
+    prisionero(dt); ajustaTorre();
+    if (modo === 'paseo' && preso < 0 && !ganado) { crono += dt; if ((crono | 0) !== segundo) { segundo = crono | 0; rotulo_(); } }
+    if (Math.hypot(pos.x - ux, pos.z - uz) > 12) { alt = vy = maxCaida = 0; camLista = false; ux = pos.x; uz = pos.z; corona = null; rueda = -1; }   // si se ha saltado de sitio, al suelo
     const empuja = Math.hypot(joy.x, joy.y) > 0.25 || ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some(k => teclas[k]);
     // agachado se anda despacio (se recorta el paso que acaba de dar)
     if (sigilo && alt >= 0) { pos.x = ux + (pos.x - ux) * 0.42; pos.z = uz + (pos.z - uz) * 0.42; }
@@ -437,7 +502,7 @@
       heroe.viento(t, agarrado ? 0.12 : !enSuelo ? 0.9 : vel > 3.2 ? 0.75 : vel > 0.35 ? 0.25 : 0.06);
     }
 
-    vida.actualiza(dt, { x: pos.x, y: pos.y, z: pos.z, alt, vel, sigilo, colgado: agarrado || !!corona, activo: modo !== 'menu' && preso < 0 });
+    vida.actualiza(dt, { x: pos.x, y: pos.y, z: pos.z, alt, vel, sigilo, colgado: agarrado || !!corona, activo: modo === 'paseo' && preso < 0 });
 
     // cámara propia: suave, cerca al trepar, lejos por los tejados y sin meterse en las casas
     son.ambiente(alt, vel);
@@ -506,13 +571,16 @@
   };
 
   // ---------- inicio ----------
-  document.getElementById('jugar').onclick = () => {
+  mini = comoJugando(mini); document.getElementById('bmapa').onclick = comoJugando(mapaGrande);
+  const comenzar = () => {
     if (!anim) return;
-    son.arrancar(); empezar('paseo'); alt = vy = 0; cogidas_ = 0; crono = 0; pillajes = 0; preso = -1; vida.reinicia(6); coger = null; agacha(false);
+    document.getElementById('fin').hidden = true; puntos_ = limpias = 0; manchado_ = ganado = false;
+    son.arrancar(); empezar('paseo'); alt = vy = maxCaida = 0; cogidas_ = 0; crono = 0; pillajes = 0; preso = -1; vida.reinicia(6); coger = null; agacha(false);
     for (const u of uvas) { u.cogida = false; u.m.visible = true; u.m.children[u.m.children.length - 1].visible = true; }
     rotulo_();
     avisar('Que no te vea la guardia en los tejados ni en las zonas rojas. 🥷 te escondes mejor.', 6);
   };
+  document.getElementById('jugar').onclick = document.getElementById('otra').onclick = comenzar;
   marcador = () => rotulo_();
-  window.__sombra = { vida, get estado() { return { crono, pillajes, preso, alt, agarrado, trepando, tope, vel, sigilo, rueda, corona: !!corona, cogidas: cogidas_, autos, temblor }; }, son, farolas, focos: estado, get anim() { return anim; }, poner: (x, z, a) => { pos.x = ux = x; pos.z = uz = z; alt = maxCaida = a; vy = 0; agarrado = false; corona = null; sinPared = 9; }, agacha, saltar: () => { quiereSaltar = true; } };
+  window.__sombra = { vida, final_, get estado() { return { crono, puntos: puntos_, ganado, pillajes, preso, alt, agarrado, trepando, tope, vel, sigilo, rueda, corona: !!corona, cogidas: cogidas_, autos, temblor }; }, son, farolas, focos: estado, get anim() { return anim; }, poner: (x, z, a) => { pos.x = ux = x; pos.z = uz = z; alt = maxCaida = a; vy = 0; agarrado = false; corona = null; sinPared = 9; }, agacha, saltar: () => { quiereSaltar = true; } };
 })();

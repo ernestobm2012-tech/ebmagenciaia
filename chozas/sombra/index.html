@@ -72,6 +72,11 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 #pillado.on{opacity:1;pointer-events:auto}
 #pillado b{display:block;font-size:30px;color:#d9b565}
 #pillado span{display:block;margin-top:10px;font-size:16px}
+.ebm{height:54px;background:#fff;border-radius:12px;padding:6px 12px;margin-bottom:10px}
+.marca-t{font-size:46px;color:#fff;font-variant-numeric:tabular-nums}
+.caja .ranking{color:#c9cfdd}.caja .ranking td{border-color:#333a4a}.caja .ranking tr.yo{color:#14171f}
+.caja .ranking td:nth-child(3){text-align:right;white-space:nowrap}
+.caja button.sec{background:#2a3040;color:#e9e2d0}
 </style>
 </head>
 <body>
@@ -101,15 +106,17 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 <div class="velo" id="menu"><div class="caja">
   <h1>Chozas de Canales<br>Modo sombra</h1>
   <p>El pueblo de noche, con niebla. Las farolas se funden a tu paso.</p>
-  <p>Camina <b>contra una pared</b> para trepar. Con <b>⤴️</b> saltas o te sueltas; con <b>🥷</b> te agachas. Coge las uvas.</p>
+  <p>Camina <b>contra una pared</b> para trepar. Con <b>⤴️</b> saltas o te sueltas; con <b>🥷</b> te agachas. Coge las 12 uvas: en la calle, en los tejados y en <b>lo alto de la torre</b>. Más puntos si no te pillan.</p>
   <p>👁️ La <b>guardia</b> te persigue si te ve en un tejado o en una <b>zona roja</b>. Si el ojo de arriba se abre, escóndete.</p>
   <p>🔊 Sube el volumen del móvil.</p>
-  <button id="jugar">Entrar 🗡️</button>
+  <button id="jugar" disabled>Cargando…</button>
   <button id="pasear" hidden></button><button id="branking" hidden></button><div id="ranking"></div>
   <small>Calles: © OpenStreetMap y Overture Maps (ODbL). Casas: © D. G. del Catastro. Cuestas: MDT05 © IGN (CC BY 4.0).</small>
 </div></div>
 <div class="velo" id="fin" hidden><div class="caja">
-  <h1>¡Feliz 2027! 🎆</h1><p id="resumen"></p>
+  <img src="../assets/logo-ebm.png" alt="EBM Agencia IA" class="ebm">
+  <h1>¡Las 12 uvas! 🍇</h1><p id="resumen"></p>
+  <button id="compartir">📤 Compartir</button>
   <div id="marca" hidden><p id="marcaTexto"></p><input id="nombre" maxlength="24" placeholder="Tu nombre" autocomplete="off" hidden><button id="apuntar" hidden>Apuntarme</button></div>
   <div id="rankingFin" class="ranking"></div>
   <button id="otra">Jugar otra vez</button><button class="sec" id="seguir">Seguir paseando</button>
@@ -126,10 +133,11 @@ textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;
 <script src="monumentos.js?v=17"></script>
 <script>window.REGISTRO={uvas(){}};window.MUSICA={arrancar(){},parar(){}};</script>
 <script src="juego.js?v=17"></script>
-<script src="sombra/heroe/heroe.js?v=20"></script>
-<script src="sombra/anim.js?v=20"></script>
-<script src="sombra/sonidos.js?v=20"></script>
-<script src="sombra/vida.js?v=20"></script>
-<script src="sombra/sombra.js?v=20"></script>
+<script src="sombra/heroe/heroe.js?v=22"></script>
+<script src="sombra/anim.js?v=22"></script>
+<script src="sombra/sonidos.js?v=22"></script>
+<script src="sombra/vida.js?v=22"></script>
+<script src="sombra/final.js?v=22"></script>
+<script src="sombra/sombra.js?v=22"></script>
 </body>
 </html>

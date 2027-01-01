@@ -355,7 +355,7 @@ function crearVida({ son, alPillar }) {
     iris.setAttribute('r', Math.min(10, h * 0.45)); nina.setAttribute('r', Math.min(4, h * 0.17));
     const c = cazando ? '#ff3b30' : quiere > 0.4 ? '#ffb02e' : quiere > 0.05 ? '#e9e2d0' : '#8b8f9c';
     if (c !== colorOjo) { colorOjo = c; forma.style.stroke = c; iris.style.fill = c; flecha_.style.fill = c; }
-    ojoDiv.style.opacity = quiere > 0.05 || abre > 0.05 ? 1 : 0.45;
+    ojoDiv.style.opacity = quiere > 0.05 || abre > 0.05 ? 1 : 0;   // cerrado no se ve: parecía una raya suelta
     ojoDiv.classList.toggle('caza', cazando);
     flecha_.style.display = quien && quiere > 0.05 ? '' : 'none';
     if (quien) flecha_.setAttribute('transform', `rotate(${((camAng - Math.atan2(quien.x - j.x, quien.z - j.z)) * 180 / Math.PI).toFixed(0)})`);

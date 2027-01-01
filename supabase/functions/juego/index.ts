@@ -3,6 +3,8 @@
 //   {a:"uvas", t}   -> {id}   (alguien ha cogido las 12 uvas en t segundos)
 //   {a:"nombre", id, n} -> 204 (nombre que escribe quien las ha cogido)
 //   {a:"ranking"}   -> {top:[{id,nombre,segundos}], total}   (público: los 20 más rápidos)
+//   {a:"sombra", t, p, x} -> {id}   (las 12 uvas en modo sombra: segundos, puntos y veces pillado)
+//   {a:"ranking", m:"sombra"} -> los 20 mejores de esta semana (más puntos y, a igualdad, menos tiempo)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -27,7 +29,7 @@ Deno.serve(async (req) => {
   const ua = req.headers.get("user-agent") ?? "";
   if (!ua || BOT.test(ua)) return ok();
 
-  let body: { a?: unknown; r?: unknown; t?: unknown; id?: unknown; n?: unknown } = {};
+  let body: { a?: unknown; r?: unknown; t?: unknown; id?: unknown; n?: unknown; m?: unknown; p?: unknown; x?: unknown } = {};
   try { body = JSON.parse((await req.text()).slice(0, 2000)); } catch { return ok(); }
 
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
@@ -38,7 +40,13 @@ Deno.serve(async (req) => {
     ((await db.from(table).select("id", { count: "exact", head: true }).eq("day", day).eq("visitor", visitor)).count ?? 0) >= max;
 
   if (body.a === "ranking") {
-    const { data, count } = await db.from("juego_records").select("id, nombre, segundos", { count: "exact" }).order("segundos").order("created_at").limit(20);
+    let q = db.from("juego_records").select("id, nombre, segundos, puntos", { count: "exact" }).eq("modo", body.m === "sombra" ? "sombra" : "uvas");
+    if (body.m === "sombra") {
+      const lunes = new Date(`${day}T00:00:00Z`);
+      lunes.setUTCDate(lunes.getUTCDate() - (lunes.getUTCDay() + 6) % 7);
+      q = q.gte("day", lunes.toISOString().slice(0, 10)).order("puntos", { ascending: false });
+    }
+    const { data, count } = await q.order("segundos").order("created_at").limit(20);
     return new Response(JSON.stringify({ top: data ?? [], total: count ?? 0 }), { headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
   }
 
@@ -56,6 +64,11 @@ Deno.serve(async (req) => {
     const t = Math.round(Number(body.t));
     if (!(t >= 20 && t <= 86400) || await full("juego_records", 20)) return ok();
     const { data } = await db.from("juego_records").insert({ day, visitor, segundos: t, device }).select("id").single();
+    return new Response(JSON.stringify({ id: data?.id }), { headers: { ...CORS, "Content-Type": "application/json" } });
+  } else if (body.a === "sombra") {
+    const t = Math.round(Number(body.t)), p = Number(body.p), x = Math.round(Number(body.x)) || 0;
+    if (!(t >= 60 && t <= 86400 && p >= 1200 && p <= 1800 && p % 50 === 0 && x >= 0 && x <= 999) || await full("juego_records", 20)) return ok();
+    const { data } = await db.from("juego_records").insert({ day, visitor, segundos: t, device, modo: "sombra", puntos: p, pillajes: x }).select("id").single();
     return new Response(JSON.stringify({ id: data?.id }), { headers: { ...CORS, "Content-Type": "application/json" } });
   } else if (body.a === "nombre" && typeof body.id === "string" && typeof body.n === "string") {
     const nombre = body.n.replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 24);

@@ -1,98 +1,125 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Chozas Vice · muestra</title>
-<style>*{margin:0;padding:0;box-sizing:border-box}html,body{height:100%;overflow:hidden;background:#140d1c;touch-action:none;font-family:system-ui,sans-serif}canvas{display:block}
-#t{position:fixed;left:0;right:0;top:14px;text-align:center;color:#fff;font:italic 900 30px "Arial Black",Arial,sans-serif;text-shadow:0 0 14px #ff3d8b,0 2px 0 #000;pointer-events:none}
-#b{position:fixed;left:0;right:0;bottom:14px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
-#b button{border:1px solid #ffd36b;background:#1c1228cc;color:#fff;border-radius:16px;padding:8px 13px;font-size:13px}</style></head>
-<body><div id="t">CHOZAS VICE</div><canvas id="c"></canvas><div id="b"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="heroe/heroe.js"></script><script src="anim.js"></script><script src="coche.js"></script>
-<script>
-(async () => {
-const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
-renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight);
-renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const scene = new THREE.Scene();
-// cielo de atardecer manchego: es el fondo y lo que se refleja
-const cielo = (() => { const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 1024; const g = cv.getContext('2d');
-  const d = g.createLinearGradient(0, 0, 0, 1024); d.addColorStop(0, '#1d2260'); d.addColorStop(0.28, '#5b3f8c'); d.addColorStop(0.41, '#d8558a'); d.addColorStop(0.47, '#ff8a5c'); d.addColorStop(0.5, '#ffc56e'); d.addColorStop(0.505, '#6b4a4e'); d.addColorStop(0.62, '#33262f'); d.addColorStop(1, '#15101a');
-  g.fillStyle = d; g.fillRect(0, 0, 2048, 1024);
-  for (const [x, y, r, c] of [[300, 470, 190, 'rgba(255,214,140,.95)'], [1500, 430, 260, 'rgba(255,120,170,.4)'], [950, 120, 340, 'rgba(160,190,255,.35)']]) { const s = g.createRadialGradient(x, y, 4, x, y, r); s.addColorStop(0, c); s.addColorStop(1, 'rgba(255,150,120,0)'); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); }
-  let n = 7; const az = () => (n = (n * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 38; i++) { const x = az() * 2048, y = 330 + az() * 150, w = 80 + az() * 260; const s = g.createLinearGradient(x, y, x + w, y); s.addColorStop(0, 'rgba(255,150,130,0)'); s.addColorStop(0.5, `rgba(${255},${120 + az() * 80},${120 + az() * 60},.45)`); s.addColorStop(1, 'rgba(255,150,130,0)'); g.fillStyle = s; g.fillRect(x, y, w, 3 + az() * 8); }
-  const t = new THREE.CanvasTexture(cv); t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding; return t; })();
-const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(cielo).texture; scene.background = cielo;
-scene.fog = new THREE.Fog(0x9a5a72, 16, 60);
-const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 200);
-scene.add(new THREE.HemisphereLight(0xc7a8ff, 0x7a4a34, 0.5));
-const sol = new THREE.DirectionalLight(0xffc183, 2.4); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0002; sol.shadow.normalBias = 0.02;
-Object.assign(sol.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 30 }); scene.add(sol);
-const contra = new THREE.DirectionalLight(0xff4f9a, 1.1); scene.add(contra);
-const relleno = new THREE.DirectionalLight(0x7fb4ff, 0.5); scene.add(relleno);
-// asfalto con su desgaste
-const suelo = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const g = cv.getContext('2d'); g.fillStyle = '#3a3638'; g.fillRect(0, 0, 1024, 1024);
-  let n = 5; const az = () => (n = (n * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 60000; i++) { const v = 25 + az() * 90 | 0; g.fillStyle = `rgba(${v},${v - 4},${v},.6)`; g.fillRect(az() * 1024, az() * 1024, 2, 2); }
-  for (let i = 0; i < 26; i++) { let x = az() * 1024, y = az() * 1024; g.strokeStyle = 'rgba(12,10,12,.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) g.lineTo(x += az() * 60 - 30, y += az() * 50); g.stroke(); }
-  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 14); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ map: t, roughness: 0.72, metalness: 0.05 })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m; })();
-scene.add(suelo);
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Chozas Vice">
+<meta property="og:description" content="El pueblo al atardecer. Un juego de EBM Agencia IA.">
+<title>Chozas Vice · EBM Agencia IA</title>
+<meta name="claude:search" content="Videojuego 3D en el navegador ambientado en Chozas de Canales (Toledo), con las calles y edificios reales del pueblo. Recorres el pueblo a pie o en bici y recoges las 12 uvas antes de las campanadas.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#9fd0f0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1d2a33;touch-action:none}
+canvas{display:block}
+#c{position:fixed;inset:0;width:100%;height:100%}
+.pill{position:fixed;background:rgba(255,255,255,.9);border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#top{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
+#calle{left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));background:#1f5fa8;color:#fff;white-space:nowrap;transition:opacity .3s}
+#mini{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:118px;height:118px;border-radius:50%;border:4px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.25);background:#d9caa3}
+#joy{position:fixed;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.7);left:calc(22px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));pointer-events:none}
+#knob{position:absolute;width:54px;height:54px;left:31px;top:31px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.btn{position:fixed;right:calc(18px + env(safe-area-inset-right));width:66px;height:66px;border-radius:50%;border:0;background:#fff;font-size:30px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#bbici{bottom:calc(30px + env(safe-area-inset-bottom))}
+#bbici.on{background:#ffd23f}
+#bmapa{bottom:calc(108px + env(safe-area-inset-bottom))}
+#bcoche{bottom:calc(186px + env(safe-area-inset-bottom))}
+#bcoche.on{background:#ffd23f}
+.arriba{position:fixed;left:calc(10px + env(safe-area-inset-left));width:46px;height:46px;border-radius:50%;border:0;background:#fff;font-size:22px;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+#baerea{top:calc(56px + env(safe-area-inset-top))}
+#bnoche{top:calc(110px + env(safe-area-inset-top))}
+#bnota{top:calc(164px + env(safe-area-inset-top))}
+#bmusica{top:calc(218px + env(safe-area-inset-top))}
+.arriba.on{background:#ffd23f}
+input#nombre{width:100%;box-sizing:border-box;border:2px solid #cbbfa8;border-radius:12px;padding:10px;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text;touch-action:auto}
+textarea{width:100%;min-height:96px;border:2px solid #cbbfa8;border-radius:12px;padding:10px;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text;touch-action:auto}
+#lista{margin-top:10px;font-size:13px;text-align:left;color:#445}
+#aviso{left:50%;transform:translateX(-50%);top:calc(142px + env(safe-area-inset-top));opacity:0;transition:opacity .35s;pointer-events:none;width:max-content;max-width:60vw;text-align:center;border-radius:16px}
+.velo{position:fixed;inset:0;background:rgba(10,25,45,.62);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.caja{background:#fff;border-radius:20px;padding:22px;max-width:420px;width:100%;text-align:center;max-height:100%;overflow:auto}
+.caja h1{font-size:30px;line-height:1.05;margin-bottom:8px;color:#8a3b22}
+.caja p{font-size:15px;line-height:1.4;margin:8px 0}
+.caja button{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:800;margin-top:10px;background:#8a3b22;color:#fff}
+.caja button.sec{background:#eee4d3;color:#1d2a33}
+.caja small{display:block;margin-top:12px;font-size:11px;color:#667}
+.ranking{font-size:14px;margin-top:8px;color:#445}
+.ranking table{width:100%;border-collapse:collapse;text-align:left}
+.ranking td{padding:4px 6px;border-bottom:1px solid #eee4d3}
+.ranking td:first-child{width:34px;text-align:center}
+.ranking td:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.ranking tr.yo{background:#ffe9a8;font-weight:800}
+#grande{display:none}
+#grande canvas{width:min(94vw,86vh);height:min(94vw,86vh);border-radius:16px;background:#d9caa3}
+[hidden]{display:none!important}
+html,body{background:#2a1430;color:#241630}
+#menu{background:linear-gradient(180deg,rgba(36,20,70,.55),rgba(200,60,120,.35))}
+#menu .caja{background:rgba(22,12,36,.93);color:#fff;border:2px solid #ff2d8a;box-shadow:0 0 30px rgba(255,45,138,.55)}
+#menu h1{color:#fff;font:italic 900 38px "Arial Black",Arial,sans-serif;text-shadow:0 0 16px #ff2d8a}
+#menu .ebm{color:#ffd36b;font-size:18px}
+#menu button{background:linear-gradient(90deg,#ff2d8a,#ff8a3d)}
+#menu button:disabled{opacity:.6}
+#menu small{color:#b9a8d0}#menu a{color:#16e0ff}
+#top{background:#160c24e0;color:#fff;font-style:italic;font-weight:900;border:2px solid #ff2d8a}
+#bnoche,#bnota,#bmusica,#bbici{display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="pill" id="top">🍇 0/12 · 0:00</div>
+<div class="pill" id="calle" style="opacity:0"></div>
+<canvas id="mini" width="236" height="236"></canvas>
+<div id="joy"><div id="knob"></div></div>
+<button class="btn" id="bmapa" aria-label="Mapa">🗺️</button>
+<button class="btn" id="bbici" aria-label="Bici">🚲</button>
+<button class="btn" id="bcoche" aria-label="Coche">🚗</button>
+<div class="pill" id="aviso"></div>
+<button class="arriba" id="baerea" aria-label="Vista aérea">🦅</button>
+<button class="arriba" id="bnoche" aria-label="Noche o día">🌙</button>
+<button class="arriba" id="bnota" aria-label="Apuntar una corrección">📝</button>
+<button class="arriba" id="bmusica" aria-label="Música">🎵</button>
+<div class="velo" id="notas" hidden><div class="caja">
+  <h1>Nota de corrección</h1><p id="donde"></p>
+  <textarea id="texto" placeholder="Ej.: esta casa es blanca, con la puerta verde y dos balcones"></textarea>
+  <button id="guardar">Guardar nota</button>
+  <button class="sec" id="copiar">Copiar todas las notas</button>
+  <button class="sec" id="cerrar">Cerrar</button>
+  <div id="lista"></div>
+  <textarea id="todas" readonly hidden></textarea>
+</div></div>
+<div class="velo" id="grande"><canvas width="900" height="900"></canvas></div>
+<div class="velo" id="menu"><div class="caja">
+  <h1>CHOZAS VICE</h1>
+  <p class="ebm">un juego de <b>EBM Agencia IA</b></p>
+  <p>Atardecer en Chozas de Canales. Anda con la palanca, arrastra para mirar y pulsa 🚗 para coger el descapotable.</p>
+  <button id="jugar">Cargando…</button>
+  <button class="sec" id="pasear" hidden>Pasear</button>
+  <button class="sec" id="branking" hidden>Ranking</button>
+  <div id="ranking" class="ranking"></div>
+  <small>Calles: © OpenStreetMap y Overture Maps (ODbL). Casas: © D. G. del Catastro. Tejados: ortofoto PNOA © IGN (CC BY 4.0). Cuestas: MDT05 © IGN (CC BY 4.0). Fachadas y comercios inventados. <a href="vice/CREDITOS.md">Créditos</a></small>
+</div></div>
+<div class="velo" id="fin" hidden><div class="caja">
+  <h1>¡Feliz 2027! 🎆</h1><p id="resumen"></p>
+  <div id="marca" hidden><p id="marcaTexto"></p><input id="nombre" maxlength="24" placeholder="Tu nombre" autocomplete="off" hidden><button id="apuntar" hidden>Apuntarme</button></div>
+  <div id="rankingFin" class="ranking"></div>
+  <button id="otra">Jugar otra vez</button><button class="sec" id="seguir">Seguir paseando</button>
+</div></div>
 
-const h = await cargarHeroe('heroe/', renderer), anim = crearAnimador(h), c = crearDescapotable();
-scene.add(anim.raiz, c.coche);
-anim.raiz.updateMatrixWorld(true);
-const pelvisY = h.huesos.pelvis.b.getWorldPosition(new THREE.Vector3()).y;
-let t = 0;
-function postura(estado, fase) {
-  const conduce = estado === 'conducir', p = { estado, t: 1, fase: fase || 0, vy: 0, suelo: !conduce, k: 0 };
-  if (conduce) {
-    anim.raiz.position.set(c.asiento.x, c.asiento.y - pelvisY, c.asiento.z); anim.raiz.rotation.y = 0;
-    for (let i = 0; i < 3; i++) {
-      anim.raiz.updateMatrixWorld(true); c.coche.updateMatrixWorld(true);
-      p.manos = {}; for (const [l, s] of [['l', 1], ['r', -1]]) p.manos[l] = anim.cuerpo.worldToLocal(c.volante.localToWorld(new THREE.Vector3(s * 0.15, 0.03, -0.03)));
-      anim.actualiza(1, p);
-    }
-  } else for (let i = 0; i < 40; i++) anim.actualiza(0.05, p);
-  h.viento(1.3, conduce ? 0.6 : estado === 'correr' ? 0.8 : 0.08);
-}
-// cada vista: quién se ve, postura, desde dónde (ángulo, distancia, altura) y a dónde se mira
-const VISTAS = {
-  frente: { yo: 1, ang: 0.3, d: 4.2, y: 1.25, m: [0, 0.98, 0] },
-  espalda: { yo: 1, ang: Math.PI - 0.25, d: 4.2, y: 1.45, m: [0, 0.98, 0] },
-  cara: { yo: 1, ang: 0.4, d: 1.25, y: 1.74, m: [0, 1.68, 0] },
-  correr: { yo: 1, p: 'correr', fase: 1.1, ang: Math.PI - 0.55, d: 4.3, y: 1.7, m: [0, 1, 0] },
-  coche: { coche: 1, ang: 0.72, d: 12, y: 2.3, m: [0, 0.55, 0] },
-  cochetras: { coche: 1, ang: Math.PI - 0.6, d: 12, y: 2.5, m: [0, 0.6, 0] },
-  conduce: { yo: 1, coche: 1, p: 'conducir', ang: Math.PI + 0.06, d: 6.4, y: 2.6, m: [0.1, 0.8, 0] },
-  volante: { yo: 1, coche: 1, p: 'conducir', ang: 0.95, d: 5.2, y: 2.1, m: [0.2, 0.85, -0.2] }
-};
-let actual, ang, v;
-const pinta = () => {
-  const dist = v.d * Math.max(1, (0.56 / camera.aspect));
-  camera.position.set(Math.sin(ang) * dist + v.m[0], v.y, Math.cos(ang) * dist + v.m[2]); camera.lookAt(...v.m);
-  const giro = (l, x, y, z) => l.position.set(x * Math.cos(ang) + z * Math.sin(ang), y, -x * Math.sin(ang) + z * Math.cos(ang));
-  giro(sol, 5, 4.2, 4); giro(contra, -5, 3, -4); giro(relleno, -5, 2, 4);
-  renderer.render(scene, camera);
-};
-function vista(n) {
-  actual = n; v = VISTAS[n]; ang = v.ang;
-  anim.raiz.visible = !!v.yo; c.coche.visible = !!v.coche;
-  anim.raiz.position.set(0, 0, 0);
-  postura(v.p || 'quieto', v.fase);
-  pinta();
-}
-for (const [n, texto] of Object.entries({ frente: 'De frente', espalda: 'Espalda', cara: 'Cara', correr: 'Corriendo', coche: 'Coche', cochetras: 'Coche detrás', conduce: 'Conduciendo', volante: 'Al volante' })) {
-  const b = document.createElement('button'); b.textContent = texto; b.onclick = () => vista(n); document.getElementById('b').appendChild(b);
-}
-vista('frente');
-window.__ver = { vista, pinta, renderer };
-let x0 = null;
-renderer.domElement.addEventListener('pointerdown', e => x0 = e.clientX);
-addEventListener('pointermove', e => { if (x0 === null) return; ang -= (e.clientX - x0) * 0.01; x0 = e.clientX; pinta(); });
-addEventListener('pointerup', () => x0 = null);
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); pinta(); });
-dispatchEvent(new Event('resize'));
-})();
-</script></body></html>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="mapa.js?v=17"></script>
+<script>window.PLANO_CC=1;</script>
+<script src="relieve.js?v=18"></script>
+<script src="centro.js?v=18"></script>
+<script src="colegio.js?v=17"></script>
+<script src="plaza.js?v=17"></script>
+<script src="cultura.js?v=17"></script>
+<script src="pistas.js?v=17"></script>
+<script src="monumentos.js?v=17"></script>
+<script>window.REGISTRO={uvas(){}};window.MUSICA={arrancar(){},parar(){}};</script>
+<script src="juego.js?v=17"></script>
+<script src="vice/heroe/heroe.js?v=1"></script>
+<script src="vice/anim.js?v=1"></script>
+<script src="vice/coche.js?v=1"></script>
+<script src="vice/pueblo.js?v=1"></script>
+</body>
+</html>

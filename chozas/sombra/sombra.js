@@ -87,10 +87,17 @@
     const s = borde ? Math.min(1, 1 / borde) : 0;
     return e.h + Math.min(1.9, Math.sqrt(e.area) * 0.16) * Math.min(1, (1 - s) / 0.62);
   };
+  // ¿hay una tapia o una valla entre dos puntos? (para que la cámara no se quede detrás)
+  const cruzaTapia = (ax, az_, bx, bz) => cerca(bx, bz).some(e => {
+    if (e.r.length !== 2) return false;
+    const [[cx, cz], [dx, dz]] = e.r, lado = (px, pz, qx, qz, rx, rz) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px);
+    return lado(ax, az_, bx, bz, cx, cz) * lado(ax, az_, bx, bz, dx, dz) < 0 && lado(cx, cz, dx, dz, ax, az_) * lado(cx, cz, dx, dz, bx, bz) < 0;
+  });
   let alt = 0, vy = 0, pared = null, sinPared = 9, maxCaida = 0, quiereSaltar = false, trepando = false, agarrado = false, tope = 0;
   const pos = jugador.position;
   // la iglesia y el ayuntamiento van dibujados aparte: de momento no se trepan (se atravesarían)
-  const fijo = e => e.tipo === 1 || e.tipo === 2 || (e.tipo === 5 && e.h === 6.3);
+  const fijo = e => e.macizo || e.tipo === 1 || e.tipo === 2 || (e.tipo === 5 && e.h === 6.3);   // macizo = centro comercial: ni se trepa ni se pisa su tejado
+  const macizo = (x, z) => cerca(x, z).find(e => e.macizo && x > e.x0 && x < e.x1 && z > e.z0 && z < e.z1 && dentroDe(e.r, x, z));
   chocar = (p, radio) => {
     if (p !== pos) return;
     for (let vuelta = 0; vuelta < 2; vuelta++) for (const e of cerca(p.x, p.z)) {
@@ -522,7 +529,8 @@
       const ry = pos.y, sx = Math.sin(camAng), sz = Math.cos(camAng);
       let y = ry + hCam + camAlto * 0.8, d = dCam;
       for (let k = 0.8; k <= dCam; k += 0.4) {
-        const x = pos.x - sx * k, z = pos.z - sz * k, muro = RELIEVE(x, z) + apoyo(x, z, 99);
+        const x = pos.x - sx * k, z = pos.z - sz * k, muro = RELIEVE(x, z) + (macizo(x, z) ? 8 : apoyo(x, z, 99));
+        if (alt < 2 && cruzaTapia(x + sx * 0.4, z + sz * 0.4, x, z)) { d = Math.max(2, k - 0.65); y = Math.max(y, ry + 3.4); break; }
         if (muro > RELIEVE(x, z) + 0.5 && muro + 0.5 > ry + 1.8 + (y - ry - 1.8) * k / dCam) {
           if (k < 2.6) y = Math.max(y, muro + 2.2); else { d = Math.max(2.4, k - 0.5); break; }
         }
@@ -532,7 +540,10 @@
       yLibre = al(yLibre, y - ry, dt * (y - ry > yLibre ? 7 : 2.5));
       cam.set(pos.x - sx * dLibre, Math.max(ry + yLibre, suelo_ + 1.6), pos.z - sz * dLibre);
       foco.set(pos.x, ry + mCam, pos.z);
-      if (centro.dentro(pos.x, pos.z) && alt < 2) ojo.copy(c.position);   // en el pasaje del centro comercial manda su cámara
+      if (centro.dentro(pos.x, pos.z)) {                              // en el pasaje del centro comercial manda su cámara, bajo el techo
+        if (!camLista || ojo.distanceTo(c.position) > 5) ojo.copy(c.position); else ojo.lerp(c.position, 1 - Math.exp(-dt * 10));
+        mira.copy(foco); dLibre = 4; yLibre = 2.5;
+      }
       else if (!camLista) { ojo.copy(cam); mira.copy(foco); }
       else { ojo.lerp(cam, 1 - Math.exp(-dt * 9)); mira.lerp(foco, 1 - Math.exp(-dt * 14)); }
       camLista = true;

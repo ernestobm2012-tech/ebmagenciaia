@@ -7,6 +7,12 @@ const RELIEVE = (() => {
   return (x, z) => {
     const fi = Math.min(Math.max((x - x0) / paso, 0), nx - 1.001), fj = Math.min(Math.max((z - z0) / paso, 0), nz - 1.001), i = fi | 0, j = fj | 0, a = fi - i, c = fj - j;
     const h = (v[j * nx + i] * (1 - a) + v[j * nx + i + 1] * a) * (1 - c) + (v[(j + 1) * nx + i] * (1 - a) + v[(j + 1) * nx + i + 1] * a) * c;
+    // modo sombra: el solar del centro comercial, llano (su suelo y su techo son planos y el terreno se hundía casi 1 m)
+    if (typeof window !== 'undefined' && window.PLANO_CC) {
+      const du = x + 185.9, dv = z - 173.5, u = du * -0.6295 + dv * 0.7771, w = du * 0.777 + dv * 0.6295;
+      const d = Math.hypot(Math.max(0, -u, u - 89), Math.max(0, Math.abs(w) - 17));
+      if (d < 18) { const k = Math.min(1, Math.max(0, (d - 6) / 12)); return 6.2 * (1 - k) + h / 10 * k; }
+    }
     return h / 10;
   };
 })();

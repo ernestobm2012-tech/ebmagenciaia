@@ -24,7 +24,7 @@ function crearCentro({ scene, quad, trozo, meter, edificios }) {
   };
   const bloque = (u0, v0, u1, v1) => {
     const r = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], xs = r.map(p => p[0]), zs = r.map(p => p[1]);
-    const e = { tipo: 5, r, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), cx: (xs[0] + xs[2]) / 2, cz: (zs[0] + zs[2]) / 2, h: H };
+    const e = { tipo: 5, r, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), cx: (xs[0] + xs[2]) / 2, cz: (zs[0] + zs[2]) / 2, h: H, macizo: true };
     edificios.push(e); meter(e);
   };
   bloque(0, P2, L, A); bloque(0, -A, T0, -P2); bloque(T1, -A, L, -P2); bloque(0, -P2, 5, P2);
